@@ -73,7 +73,7 @@ Here is general information about preference voting algorithms.
         * Tournament (graph theory): ~~electowiki~~ [wikipedia](https://en.wikipedia.org/wiki/Tournament_(graph_theory))
     * Schulze method: [electowiki](https://electowiki.org/wiki/Schulze_method) [wikipedia](https://en.wikipedia.org/wiki/Schulze_method)
     * Ranked Pairs: [electowiki](https://electowiki.org/wiki/Ranked_Pairs) [wikipedia](https://en.wikipedia.org/wiki/Ranked_pairs)
-    * KR2 Kluft Rank-Rate: [KR2 docs](doc/kr2/)
+    * KR2 Kluft Rank-Rate: [KR2 docs](doc/kr2/) ~~electowiki~~ ~~wikipedia~~
         * Copeland Score: [electowiki](https://electowiki.org/wiki/Copeland%27s_method) [wikipedia](https://en.wikipedia.org/wiki/Copeland%27s_method)
         * positional voting method: [electowiki](https://electowiki.org/wiki/Weighted_positional_method) [wikipedia](https://en.wikipedia.org/wiki/Positional_voting)
         * cardinal voting method:  [electowiki](https://electowiki.org/wiki/Cardinal_voting_systems) [wikipedia](https://en.wikipedia.org/wiki/Rated_voting)
