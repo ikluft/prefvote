@@ -12,8 +12,8 @@ The Kluft Rank-Rate (KR2) voting method is intended to advance preference/ranked
 
 ### Resources in this directory
 
-* <a href="simplifying_condorcet.md">Simplifying Condorcet for acceptance by the public</a>
-* <a href="kr2_algorithm.md">Details of the Kluft Rank-Rate (KR2) method</a>
+* <a href="simplifying_condorcet.html">Simplifying Condorcet for acceptance by the public</a>
+* <a href="kr2_algorithm.html">Details of the Kluft Rank-Rate (KR2) method</a>
 
 <hr>
 
