@@ -422,7 +422,7 @@ sub cmp_rating_rules
     }
 
     # p1 & p2 are both rating bound markers: sort by support2 > support/support1 > neutral > oppose/oppose1 > oppose2
-    # use %rating_ref_order to obtain arbitary integer numbers in correct order from rating bound marker names
+    # use %rating_ref_order to obtain arbitrary integer numbers in correct order to sort rating bound markers by name
     if ( substr($cand1, 0, 1) eq "_" and substr($cand2, 0, 1) eq "_" ) {
         return $rating_ref_order{$cand1} <=> $rating_ref_order{$cand2};
     }
