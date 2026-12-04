@@ -39,7 +39,7 @@ Readonly::Hash my %symbols => (
     "n/a"     => "\N{CIRCLED DIVISION SLASH}",
     "unknown" => "\N{WHITE QUESTION MARK ORNAMENT}",
 );
-my %symbol_alias;
+my ( %symbol_alias, %output_ctl );
 
 # allow a string as mock stdin for testing
 my $testing_mock_stdin;
@@ -50,6 +50,90 @@ sub set_mock_stdin
     return;
 }
 
+# accessors for output data
+sub get_output_dir() {
+    if ( not exists $output_ctl{dir}) {
+        if ( __PACKAGE__->config_exists("output_dir")) {
+            $output_ctl{dir} = __PACKAGE__->config("output_dir");
+        } else {
+            $output_ctl{dir} = ".";
+        }
+    }
+    return $output_ctl{dir};
+}
+sub get_output_file() {
+    if ( not exists $output_ctl{file}) {
+        if ( __PACKAGE__->config_exists("output_file")) {
+            $output_ctl{file} = __PACKAGE__->config("output_file");
+        }
+    }
+    return $output_ctl{file};
+}
+
+# initialize output if specified: save dir/file/path and open file
+sub _init_output
+{
+    # get level parameter: 0 = outer level (output to file), 1 = inner level (STDOUT captured for outer, file not used)
+    my $level = shift // 0;
+
+    # set parameters from class configuration
+    if ( not exists $output_ctl{dir}) {
+        if ( __PACKAGE__->config_exists("output_dir")) {
+            my $dir = __PACKAGE__->config("output_dir");
+
+            # verify directory
+            if ( not -e $dir) {
+                PrefVote::Core::Exception->throw( description => "output directory $dir does not exist" );
+            }
+            if ( not -d $dir) {
+                PrefVote::Core::Exception->throw( description => "output directory $dir is not a directory" );
+            }
+            $output_ctl{dir} = $dir;
+        } else {
+            $output_ctl{dir} = ".";
+        }
+    }
+    if ( $level == 0 ) {
+        # outer level: set file and fp
+        if ( __PACKAGE__->config_exists("output_file")) {
+            my $file = __PACKAGE__->config("output_file");
+
+            # verify path
+            my $path = $output_ctl{dir} . "/" . $file;
+            if ( not -e $path) {
+                PrefVote::Core::Exception->throw( description => "output file $path does not exist" );
+            }
+            if ( not -f $path) {
+                PrefVote::Core::Exception->throw( description => "output file $path is not a directory" );
+            }
+            $output_ctl{file} = $file;
+            $output_ctl{path} = $path;
+
+            # open file, save descriptor and anon sub to close it
+            ## no critic (InputOutput::RequireBriefOpen)  # suppress brief-open warning: a callback will close it
+            open( my $fp, ">", $path )
+                or PrefVote::Core::Exception->throw( description => "failed to open $path for writing: $!" );
+            $output_ctl{fp} = $fp;
+            $output_ctl{close} = sub { close $output_ctl{fp}; };
+        } else {
+            $output_ctl{fp} = *STDOUT;
+        }
+    } else {
+        $output_ctl{fp} = *STDOUT;
+    }
+    return;
+}
+
+# close output if necessary
+sub _close_output
+{
+    if ( exists $output_ctl{close}) {
+        $output_ctl{close}()
+            or PrefVote::Core::Exception->throw( description => "failed to close $output_ctl{path} after writing: $!" );
+    }
+    return;
+}
+
 # launch external piped-input formatter script using this class as the mainline
 sub do_output
 {
@@ -57,6 +141,7 @@ sub do_output
     $voting_method =~ s/^.*:://x;    # voting method suffix only - this allows optionally providing whole class name
 
     # pipe the YAML to a subprocess running main() from this class
+    _init_output(0);
     my @output_cmd = (
         $Config{perlpath}, "-M" . __PACKAGE__,
         "-e",              __PACKAGE__ . "::main",
@@ -64,7 +149,8 @@ sub do_output
     );
     run \@output_cmd, sub {
         if ( my $line = shift @$yaml_ref ) { return $line }
-    }, \*STDOUT;
+    }, $output_ctl{fp};
+    _close_output();
     return;
 }
 
@@ -122,6 +208,9 @@ sub candidates_list
 sub output
 {
     my ( $class, $format_class, $method_class, $result_data ) = @_;
+
+    # save output directory parameter (if specified) so auxiliary formatter classes can access it
+    _init_output(1);
 
     # run auxiliary formatter classes if any were specified
     if ( __PACKAGE__->config_exists( "format_aux" )) {
