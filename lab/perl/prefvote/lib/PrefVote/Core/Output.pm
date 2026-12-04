@@ -65,9 +65,14 @@ sub get_output_file() {
     if ( not exists $output_ctl{file}) {
         if ( __PACKAGE__->config_exists("output_file")) {
             $output_ctl{file} = __PACKAGE__->config("output_file");
+        } else {
+            return;
         }
     }
     return $output_ctl{file};
+}
+sub get_output_fp() {
+    return $output_ctl{fp} // *STDOUT;
 }
 
 # initialize output if specified: save dir/file/path and open file
