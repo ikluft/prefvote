@@ -239,10 +239,10 @@ sub output
     # generate candidate table of contents
     my @toc_rows;
     my $c2r = $result_data->{choice_to_result};
-    push @toc_rows, [ "Abbreviation", "Name/description", "Result" ];
+    push @toc_rows, [ "Abbreviation", "Name/description", "Place", "Result" ];
     foreach my $name (@candidates) {
         push @toc_rows, [ $name, $result_data->{choices}{$name},
-            (( $c2r->{$name}[1] // "" ) eq "bound" ? "-" : join( "/", @{ $c2r->{$name} } ) ) ];
+            (( $c2r->{$name}[1] // "" ) eq "bound" ? ( "-" ) : @{ $c2r->{$name} } ) ];
     }
     $format_class->do_toc( $result_data, \@toc_rows );
 

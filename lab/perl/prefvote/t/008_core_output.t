@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 use autodie;
-use Test::More tests => 43;
+use Test::More tests => 50;
 use Test::Exception;
 use Readonly;
 use Data::Dumper;
@@ -83,13 +83,13 @@ Readonly::Array my @result_expected => (
     },
     {
         'rows' => [
-            [ 'Abbreviation',  'Name/description',          'Result' ],
-            [ 'FACTIOUS',      'factious/divisive',         '1/selected' ],
-            [ 'ABNORMAL',      'abnormal and antisocial',   '2/placed' ],
-            [ 'EVIL',          'evil villain',              '3/eliminated' ],
-            [ 'DYSFUNCTIONAL', 'dysfunctional incompetent', '4/eliminated' ],
-            [ 'BORING',        'boring as anything',        '5/eliminated' ],
-            [ 'CHAOTIC',       'chaotic unpredictable',     '5/eliminated' ]
+            [ 'Abbreviation',  'Name/description',          'Place',    'Result' ],
+            [ 'FACTIOUS',      'factious/divisive',         '1',        'selected' ],
+            [ 'ABNORMAL',      'abnormal and antisocial',   '2',        'placed' ],
+            [ 'EVIL',          'evil villain',              '3',        'eliminated' ],
+            [ 'DYSFUNCTIONAL', 'dysfunctional incompetent', '4',        'eliminated' ],
+            [ 'BORING',        'boring as anything',        '5',        'eliminated' ],
+            [ 'CHAOTIC',       'chaotic unpredictable',     '5',        'eliminated' ]
         ]
     }
 );

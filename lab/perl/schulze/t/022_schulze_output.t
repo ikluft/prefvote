@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use autodie;
 use open ":std", ":encoding(UTF-8)";
-use Test::More tests => 104;
+use Test::More tests => 111;
 use Test::Exception;
 use Readonly;
 use Data::Dumper;
@@ -506,13 +506,13 @@ Readonly::Array my @result_expected => (
     },
     {
         'rows' => [
-            [ 'Abbreviation',  'Name/description',          'Result' ],
-            [ 'EVIL',          'evil villain',              '1/selected' ],
-            [ 'FACTIOUS',      'factious/divisive',         '2/placed' ],
-            [ 'CHAOTIC',       'chaotic unpredictable',     '3/placed' ],
-            [ 'BORING',        'boring as anything',        '4/placed' ],
-            [ 'ABNORMAL',      'abnormal and antisocial',   '5/placed' ],
-            [ 'DYSFUNCTIONAL', 'dysfunctional incompetent', '6/placed' ]
+            [ 'Abbreviation',  'Name/description',          'Place',    'Result' ],
+            [ 'EVIL',          'evil villain',              '1',        'selected' ],
+            [ 'FACTIOUS',      'factious/divisive',         '2',        'placed' ],
+            [ 'CHAOTIC',       'chaotic unpredictable',     '3',        'placed' ],
+            [ 'BORING',        'boring as anything',        '4',        'placed' ],
+            [ 'ABNORMAL',      'abnormal and antisocial',   '5',        'placed' ],
+            [ 'DYSFUNCTIONAL', 'dysfunctional incompetent', '6',        'placed' ]
         ]
     },
     {
