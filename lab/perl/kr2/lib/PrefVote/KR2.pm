@@ -24,7 +24,7 @@ use Set::Tiny qw(set);
 use Moo;
 use MooX::TypeTiny;
 use MooX::HandlesVia;
-use Types::Common         qw(Int IntRange Str ArrayRef HashRef InstanceOf PositiveOrZeroInt NonEmptySimpleStr);
+use Types::Common         qw(Int IntRange Str ArrayRef HashRef Map InstanceOf PositiveOrZeroInt NonEmptySimpleStr);
 use PrefVote::Core::Float qw(fp_equal fp_cmp);
 use PrefVote::Core::Set   qw(Set);
 use PrefVote::KR2::PairData;
@@ -38,6 +38,7 @@ Readonly::Hash my %blackbox_spec => (
     pair       => [qw(hash hash PrefVote::KR2::PairData)],
     copeland   => [qw(hash int)],
     levels     => [qw(int)],
+    choice_to_level => [qw(hash string)],
 );
 PrefVote::Core::TestSpec->register_blackbox_spec(
     __PACKAGE__,
@@ -149,6 +150,19 @@ has levels => (
     is          => 'rw',
     isa         => IntRange[1, 5],
     default     => 1,
+);
+
+# hash for looking up result level (support, neutral, oppose) for each choice, for use by result diagrams and tables
+has choice_to_level => (
+    is          => 'rw',
+    isa         => Map [ NonEmptySimpleStr, NonEmptySimpleStr ],
+    handles_via => 'Hash',
+    handles     => {
+        c2l_exists => 'exists',
+        c2l_get    => 'get',
+        c2l_set    => 'set',
+    },
+    default     => sub { return {} },
 );
 
 # class/subclass configuration on handling Rating Bound Markers (support/oppose thresholds) mixed with candidate list
@@ -491,10 +505,27 @@ sub mov_order
     my @choices = sort { $self->cmp_choice( $a, $b ) } $self->choices_keys();
 
     # detect ties and build result rankings
-    my $elimination_marker = $rating_def{ $self->levels() }{elimination};
+    my $rating_def_ref = $rating_def{ $self->levels() };
+    my $elimination_marker = $rating_def_ref->{elimination};
     my $after_elimination_marker = false;
+    my $markers_seen = 0;  # count levels by markers seen, use as index to $rating_def_ref->{levels/bounds}
     while ( scalar @choices ) {
-        my $leader    = shift @choices;
+        my $leader     = shift @choices;
+
+        # count rating bound markers when found
+        if ( substr( $leader, 0, 1 ) eq '_' ) {
+            # rating bound marker detected - verify it's the correct one in sequence
+            my $expected = $rating_def_ref->{bounds}[$markers_seen];
+            if ( $leader eq $expected ) {
+                $markers_seen++;
+            } else {
+                PrefVote::Core::Exception->throw(
+                    description => "mov_order: rating bound marker out of order - found $leader, expected $expected" );
+            }
+        } else {
+            # regular choice, not a rating bound marker: set the result level
+            $self->c2l_set( $leader, $rating_def_ref->{levels}[$markers_seen]);
+        }
 
         # set flag if oppose rating bound marker found
         my $seen_elimination_marker = false;
