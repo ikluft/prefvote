@@ -80,7 +80,7 @@ sub html_table
         push @out, "<tr>";
         if ( $rating_bounds and substr($row->[0], 0, 1) eq "_" ) {
             my $bound_desc = $rating_bound_desc{$row->[0]};
-            push @out, "<td colspan=\"" . ( scalar @$row ) . "\"><i>rating boundary: $bound_desc</i></td>";
+            push @out, "<td colspan=\"" . ( scalar @{$rows[0]} ) . "\"><i>rating boundary: $bound_desc</i></td>";
         } else {
             foreach my $col_item (@$row) {
                 push @out, "<td>" . htmlify($col_item) . "</td>";
