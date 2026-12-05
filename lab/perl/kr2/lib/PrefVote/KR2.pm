@@ -338,7 +338,6 @@ sub tally_preferences
 
         # if implicit ranking is enabled, which it always should be in KR2, insert missing items at default position
         if ( $self->get_flag('implicit_ranking') ) {
-            my @included = keys %seen_on_ballot;
             my @omitted  = grep { not exists $seen_on_ballot{$_} } @choices;
             my $default_pos = $rating_def{ $self->levels() }{default};
             my $marker_name = $default_pos->[1] // "";
@@ -499,7 +498,7 @@ sub mov_order
 
         # set flag if oppose rating bound marker found
         my $seen_elimination_marker = false;
-        if ( $elimination_marker and ( substr $leader, 0, length( $elimination_marker )) eq $elimination_marker ) {
+        if (( defined $elimination_marker ) and ( $leader eq $elimination_marker )) {
             $seen_elimination_marker = true;
         }
 
@@ -508,7 +507,7 @@ sub mov_order
         while ( ( scalar @choices > 0 ) and ( $self->cmp_choice( $leader, $choices[0] ) == 0 ) ) {
             my $tie_cand = shift @choices;
             $tie_group->insert( $tie_cand );
-            if ( $tie_cand =~ / ^ _oppose . * /x ) {
+            if (( defined $elimination_marker ) and ( $tie_cand eq $elimination_marker )) {
                 $seen_elimination_marker = true;
             }
         }
