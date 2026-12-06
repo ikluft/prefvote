@@ -493,6 +493,31 @@ sub cmp_choice
     return $self->cmp_rating_rules($cand1, $cand2);
 }
 
+# count rating bound markers when found, save current rating level for candidate
+# called by mov_order()
+sub _count_markers
+{
+    my ( $self, $cand, $markers_seen_ref ) = @_;
+    my $rating_def_ref = $rating_def{ $self->levels() };
+
+    # check for rating bound markers, count when found, otherwise save current rating level for candidate
+    if ( substr( $cand, 0, 1 ) eq '_' ) {
+        # rating bound marker detected - verify it's the correct one in sequence
+        my $expected = $rating_def_ref->{bounds}[$$markers_seen_ref];
+        if ( $cand eq $expected ) {
+            $$markers_seen_ref += 1;
+        } else {
+            # throw exception for internal data integrity violation if markers are out of order
+            PrefVote::Core::Exception->throw(
+                description => "mov_order: rating bound marker out of order - found $cand, expected $expected" );
+        }
+    } else {
+        # regular choice, not a rating bound marker: set the current rating level for the candidate
+        $self->c2l_set( $cand, $rating_def_ref->{levels}[$$markers_seen_ref]);
+    }
+    return;
+}
+
 # use Margin of Victory table to determine voting result order
 # candidates are sorted by two factors:
 # primary: Copeland Score (count of pairwise wins minus pairwise defeats, 0 for ties)
@@ -508,24 +533,12 @@ sub mov_order
     my $rating_def_ref = $rating_def{ $self->levels() };
     my $elimination_marker = $rating_def_ref->{elimination};
     my $after_elimination_marker = false;
-    my $markers_seen = 0;  # count levels by markers seen, use as index to $rating_def_ref->{levels/bounds}
+    my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
     while ( scalar @choices ) {
         my $leader     = shift @choices;
 
-        # count rating bound markers when found
-        if ( substr( $leader, 0, 1 ) eq '_' ) {
-            # rating bound marker detected - verify it's the correct one in sequence
-            my $expected = $rating_def_ref->{bounds}[$markers_seen];
-            if ( $leader eq $expected ) {
-                $markers_seen++;
-            } else {
-                PrefVote::Core::Exception->throw(
-                    description => "mov_order: rating bound marker out of order - found $leader, expected $expected" );
-            }
-        } else {
-            # regular choice, not a rating bound marker: set the result level
-            $self->c2l_set( $leader, $rating_def_ref->{levels}[$markers_seen]);
-        }
+        # count rating bound markers when found, save current rating level for candidate
+        $self->_count_markers( $leader, \$markers_seen );
 
         # set flag if oppose rating bound marker found
         my $seen_elimination_marker = false;
@@ -541,6 +554,9 @@ sub mov_order
             if (( defined $elimination_marker ) and ( $tie_cand eq $elimination_marker )) {
                 $seen_elimination_marker = true;
             }
+
+            # count rating bound markers when found, save current rating level for candidate
+            $self->_count_markers( $tie_cand, \$markers_seen );
         }
 
         # add the set/group to either eliminated or winning result list
