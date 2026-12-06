@@ -681,6 +681,7 @@ KR2:
         mov: -1
         preference: 22
   seats: 1
+  levels: 1
   timestamp: Sat Mar 12 19:57:09 2022
   total_ballots: 50
   winners:

@@ -237,12 +237,19 @@ sub output
     $format_class->do_header($result_data);
 
     # generate candidate table of contents
+    # if the method output class implements add_result_cols() method, use it to add extra custom columns (for KR2)
     my @toc_rows;
     my $c2r = $result_data->{choice_to_result};
-    push @toc_rows, [ "Abbreviation", "Name/description", "Place", "Result" ];
+    my @extra_result_headings = ( $method_class->can( "add_result_cols" )
+        ? ( $method_class->add_result_cols($result_data))
+        : ());
+    push @toc_rows, [ "Abbreviation", "Name/description", "Place", "Result", @extra_result_headings ];
     foreach my $name (@candidates) {
+        my @extra_result_cols = ( $method_class->can( "add_result_cols" )
+            ? ( $method_class->add_result_cols( $result_data, $name ))
+            : ());
         push @toc_rows, [ $name, $result_data->{choices}{$name},
-            (( $c2r->{$name}[1] // "" ) eq "bound" ? ( "-", "-" ) : @{ $c2r->{$name} } ) ];
+            (( $c2r->{$name}[1] // "" ) eq "bound" ? ( "-", "-" ) : @{ $c2r->{$name} } ), @extra_result_cols ];
     }
     $format_class->do_toc( $result_data, \@toc_rows );
 
