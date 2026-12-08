@@ -2,6 +2,11 @@
 # ABSTRACT: result output with additional round-robin diagram to go along with Margin-of-Victory table
 # Copyright (c) 2026 by Ian Kluft
 # Open Source license: Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
+#
+# naming note: first thought was to shorten "round robin diagram" to "RRDiagram" for the class name.
+# That was immediately deemed unacceptable. There is a common computer language syntax diagram called a
+# "railroad diagram" which people would read into it before ever getting a chance to explain what it
+# means in this case. Don't abbreviate it that way. So that's how this became a "robin diagram".
 
 # pragmas to silence some warnings from Perl::Critic
 ## no critic (Modules::RequireExplicitPackage)
@@ -20,30 +25,142 @@ use Carp      qw(croak);
 use Readonly;
 use SVG;
 use Math::Trig;
+use PrefVote::Core::Output;
 
-# constants
-Readonly::Array my @FG_COLORS => (
-    'blue',
-    'green',
-    'red',
-    'yellow',
-    'magenta',
-    'orange',
-    'cyan',
-    'teal',
-);
-Readonly::Array my @BG_COLORS => (
-    '#8797A7',
-    '#7F8F9F',
-    '#677787',
-    '#4F5F6F',
-    '#374757',
-);
+Readonly::Scalar my $DEFAULT_BGCOLOR => 'LightSlateGray';
 Readonly::Scalar my $SHAPE_SIZE => 2000;
 Readonly::Scalar my $MARGIN_SIZE => 100;
 Readonly::Scalar my $IMAGE_SIZE => $SHAPE_SIZE + 2 * $MARGIN_SIZE;
 Readonly::Scalar my $SHAPE_RADIUS => $SHAPE_SIZE/2;
 Readonly::Scalar my $OFFSET_RADIUS => .05;
+
+# initialize diagram parameters
+# steps: compute polygon vertices, calculate length of polygon sides, compute colors to represent candidates
+sub init_diagram_params
+{
+    my ( $diagram, $result_data ) = @_;
+
+    # compute coordinates of vertices
+    $diagram->{center} = [ $SHAPE_SIZE/2, $SHAPE_SIZE/2 ];
+    $diagram->{vertex} = [];
+    foreach my $i ( 0 .. $diagram->{sides}-1 ) {
+        my $angle_rad = -2 * pi / $diagram->{sides} * $i + pi;
+        push @{$diagram->{vertex}}, [
+            $SHAPE_RADIUS * cos( $angle_rad ) + $center[0] + $MARGIN_SIZE,
+            $SHAPE_RADIUS * sin( $angle_rad ) + $center[1] + $MARGIN_SIZE
+        ];
+    }
+
+    # calculate length of polygon sides
+    $diagram->{side_length} = sqrt( ( $diagram->{vertex}[0][0] - $diagram->{vertex}[1][0] ) ** 2
+        + ( $diagram->{vertex}[0][1] - $diagram->{vertex}[1][1] ) ** 2 );
+
+    # select background color from configuration or default
+    if ( __PACKAGE__->config_exists( "robin-diagram-bgcolor" )) {
+        $diagram->{bgcolor} = __PACKAGE__->config( "robin-diagram-bgcolor" );
+    } else {
+        $diagram->{bgcolor} = $DEFAULT_BGCOLOR;
+    }
+
+    # compute colors to represent candidates based on rank and rating
+
+    return;
+}
+
+# draw polygon for background color
+sub draw_bg
+{
+    my ( $svg, $diagram ) = @_;
+
+    # SVG group for base layer
+    my $svg_group = $svg->group(
+        id => "base",
+    );
+
+    # draw base polygon
+    say STDERR "base x: ".join( ' ', map { $_->[0] } @{$diagram->{vertex}} );
+    say STDERR "base y: ".join( ' ', map { $_->[1] } @{$diagram->{vertex}} );
+    my $points = $svg_group->get_path(
+        x => [ map { $_->[0] } @{$diagram->{vertex}} ],
+        y => [ map { $_->[1] } @{$diagram->{vertex}} ],
+        -type => 'polygon',
+        -closed => 'true',
+    );
+    $svg_group->polygon(
+        %$points,
+        id => "base_poly",
+        style => {
+            fill => $diagram->{bgcolor},
+            stroke => 'none',
+        },
+    );
+    return;
+}
+
+# draw vertex circles
+sub draw_vertex_circles
+{
+    my ( $svg, $diagram ) = @_;
+
+    # SVG group for base layer
+    my $svg_group = $svg->group(
+        id => "vertex_circles",
+    );
+
+    # draw vertex circles
+    for my $i ( 0 .. $SIDES-1 ) {
+        $svg_group->circle(
+            cx => $diagram->{vertex}[$i][0],
+            cy => $diagram->{vertex}[$i][1],
+            r => $MARGIN_SIZE,
+            id => "circle_$i",
+            style => {
+                fill => $diagram->{cand_color}[$i],
+                stroke => 'none',
+            }
+        );
+    }
+    return;
+}
+
+# generate the "Robin Diagram" (round-robin pairwise comparison of choices) from the voting result data
+# do_aux method is called by PrefVote::Core::Output::output() for each auxiliary formatter class
+#
+# Environment note: this is called from a function with STDOUT redirected to voting results. Do not interfere.
+# Use config "output-dir" for directory path. This function must return the relative path to its output file.
+sub do_aux
+{
+    my ( $class, $result_data ) = @_;
+
+    # generate candidate names list
+    my @candidates = PrefVote::Core::Output->candidates_list($result_data);
+
+    # get list of non-marker candidates and use that for number of sides for polygon
+    my @nonmarker_cand = grep { substr($_, 0, 1 ) ne "_" } @candidates;
+    my $sides = scalar @nonmarker_cand;
+
+    # initialize diagram parameters: compute polygon vertices
+    my %diagram = (
+        labels => \@nonmarker_cand,
+        sides => $sides,
+    );
+    init_diagram_params( \%diagram, $result_data );
+
+    # draw Robin Diagram
+    my $svg = SVG->new( width => $IMAGE_SIZE, height => $IMAGE_SIZE );
+
+    # draw polygon background
+    draw_bg( $svg, \%diagram );
+
+    # draw radiating triangles from each vertex to the others
+    foreach my $from ( 0 .. $sides-1 ) {
+        draw_at_vertex( $svg, \%diagram, $from );
+    }
+    draw_vertex_circles( $svg, \%diagram );
+
+    # render to SVG
+    say $svg->xmlify;
+}
 
 1; 
 
@@ -60,8 +177,7 @@ This should not be called externally - use L<PrefVote::Core::Output>
 
 ⛔ This is for PrefVote internal use only.
 
-PrefVote::Core::Output::RobinDiagram is used by L<PrefVote::Core::Output> when RobinDiagram is selected as the output format.
-It provides functions for formatting output via Perl's Template Toolkit.
+PrefVote::Core::Output::RobinDiagram is used by L<PrefVote::Core::Output> when RobinDiagram is selected as an auxiliary output format.
 
 =head1 SEE ALSO
 
