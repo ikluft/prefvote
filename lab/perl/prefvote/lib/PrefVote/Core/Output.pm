@@ -220,11 +220,11 @@ sub output
     # run auxiliary formatter classes if any were specified
     if ( __PACKAGE__->config_exists( "format_aux" )) {
         my $aux_formats = __PACKAGE__->config( "format_aux" );
-        my @aux_products;
+        my %aux_products;
         foreach my $aux_class ( @$aux_formats ) {
-            push @aux_products, $aux_class->do_aux( $result_data );
+            $aux_products{$aux_class} = $aux_class->do_aux( $result_data );
         }
-        __PACKAGE__->config( "aux_products", \@aux_products );
+        __PACKAGE__->config( "aux_products", \%aux_products );
     }
 
     # generate candidate names list
