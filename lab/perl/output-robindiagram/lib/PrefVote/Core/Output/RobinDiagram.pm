@@ -64,6 +64,12 @@ sub init_diagram_params
     }
 
     # compute colors to represent candidates based on rank and rating
+    # label names are choice names, number of sides equals number of non-marker choices/candidates
+    my $num_cand = $diagram->{sides};
+    foreach my $cand ( @{$diagram->{labels}} ) {
+        my $cand_result = $result_data->{choice_to_result}{$cand};
+        # TODO
+    }
 
     return;
 }
