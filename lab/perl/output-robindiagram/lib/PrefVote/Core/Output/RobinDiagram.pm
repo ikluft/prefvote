@@ -33,6 +33,7 @@ Readonly::Scalar my $MARGIN_SIZE => 100;
 Readonly::Scalar my $IMAGE_SIZE => $SHAPE_SIZE + 2 * $MARGIN_SIZE;
 Readonly::Scalar my $SHAPE_RADIUS => $SHAPE_SIZE/2;
 Readonly::Scalar my $OFFSET_RADIUS => .05;
+Readonly::Scalar my $DEFAULT_ROBIN_FILE => "robin_diagram.svg";
 
 # initialize diagram parameters
 # steps: compute polygon vertices, calculate length of polygon sides, compute colors to represent candidates
@@ -46,8 +47,8 @@ sub init_diagram_params
     foreach my $i ( 0 .. $diagram->{sides}-1 ) {
         my $angle_rad = -2 * pi / $diagram->{sides} * $i + pi;
         push @{$diagram->{vertex}}, [
-            $SHAPE_RADIUS * cos( $angle_rad ) + $center[0] + $MARGIN_SIZE,
-            $SHAPE_RADIUS * sin( $angle_rad ) + $center[1] + $MARGIN_SIZE
+            $SHAPE_RADIUS * cos( $angle_rad ) + $diagram->{center}[0] + $MARGIN_SIZE,
+            $SHAPE_RADIUS * sin( $angle_rad ) + $diagram->{center}[1] + $MARGIN_SIZE
         ];
     }
 
@@ -108,7 +109,7 @@ sub draw_vertex_circles
     );
 
     # draw vertex circles
-    for my $i ( 0 .. $SIDES-1 ) {
+    for my $i ( 0 .. $diagram->{sides} - 1 ) {
         $svg_group->circle(
             cx => $diagram->{vertex}[$i][0],
             cy => $diagram->{vertex}[$i][1],
@@ -158,8 +159,19 @@ sub do_aux
     }
     draw_vertex_circles( $svg, \%diagram );
 
-    # render to SVG
-    say $svg->xmlify;
+    # render to SVG file
+    my $output_dir = PrefVote::Core::Output::get_output_dir();
+    my $robin_diagram_path = $output_dir . '/'
+        . ( __PACKAGE__->config_exists("robin_file") ? __PACKAGE__->config("robin_file") : $DEFAULT_ROBIN_FILE );
+    open( my $robin_fh, ">", $robin_diagram_path )
+        or PrefVote::Core::Exception->throw(
+            description => "failed to open robin diagram $robin_diagram_path for output: $!" );
+    say $robin_fh $svg->xmlify;
+    close $robin_fh
+        or PrefVote::Core::Exception->throw(
+            description => "failed to close robin diagram $robin_diagram_path : $!" );
+
+    return $robin_diagram_path;
 }
 
 1; 
