@@ -515,6 +515,9 @@ sub _count_markers
         # regular choice, not a rating bound marker: set the current rating level for the candidate
         $self->c2l_set( $cand, $rating_def_ref->{levels}[$$markers_seen_ref]);
     }
+
+    # save marker names for the rating level so output templates and diagrams can find it in the result_data
+    $self->{rating_def} = $rating_def_ref;
     return;
 }
 
