@@ -398,6 +398,7 @@ sub main
         my @yaml_docs = Load($$yaml_textref);
         __PACKAGE__->debug_print( "output() decoded YAML: " . Dumper( \@yaml_docs ) );
         my $result_data_root = $yaml_docs[0];
+        $result_data_root->{voting_method} = $voting_method;  # stash voting method name for templates + diagrams
         my $import_config = $yaml_docs[1];
 
         # unpack configuration
