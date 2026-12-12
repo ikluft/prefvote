@@ -27,13 +27,28 @@ use SVG;
 use Math::Trig;
 use PrefVote::Core::Output;
 
-Readonly::Scalar my $DEFAULT_BGCOLOR => 'LightSlateGray';
-Readonly::Scalar my $SHAPE_SIZE => 2000;
-Readonly::Scalar my $MARGIN_SIZE => 100;
-Readonly::Scalar my $IMAGE_SIZE => $SHAPE_SIZE + 2 * $MARGIN_SIZE;
-Readonly::Scalar my $SHAPE_RADIUS => $SHAPE_SIZE/2;
-Readonly::Scalar my $OFFSET_RADIUS => .05;
-Readonly::Scalar my $DEFAULT_ROBIN_FILE => "robin_diagram.svg";
+Readonly::Scalar my $DEFAULT_BGCOLOR => 'LightSlateGray';           # diagram background color
+Readonly::Scalar my $SHAPE_SIZE => 2000;                            # diagram shape size
+Readonly::Scalar my $MARGIN_SIZE => 100;                            # open space (room for titles) around diagram
+Readonly::Scalar my $IMAGE_SIZE => $SHAPE_SIZE + 2 * $MARGIN_SIZE;  # image width & height dimensions
+Readonly::Scalar my $SHAPE_RADIUS => $SHAPE_SIZE/2;                 # radius from center to vertex points
+Readonly::Scalar my $OFFSET_RADIUS => .05;                          # fraction to reduce side lines for vertex circles
+Readonly::Scalar my $DEFAULT_ROBIN_FILE => "robin_diagram.svg";     # default diagram file name
+Readonly::Scalar my %BASE_COLOR_FACTOR => 0.3;                      # portion of base color to average with others
+Readonly::Hash   my %COLOR => (
+    base       => '#C0C0C0',  # gray base color averaged in with all others
+    selected   => '#00FF00',  # green for selected choice(s)
+    eliminated => '#FF0000',  # red for eliminated choice(s)
+    rating     => {  # rating colors are 3 RGB sets defining 2 line segments start/mid/end in color coordinates
+        support2 => [ qq( #00FF5F #00FF7F #5FFF7F ) ],  # spring green
+        support1 => [ qq( #00FF7F #7FFF7F #7FFF00 ) ],  # light green
+        support  => [ qq( #7FFF5F #7FFF00 #9FFF00 ) ],  # chartreuse
+        neutral  => [ qq( #CFFF00 #FFFF00 #FFCF00 ) ],  # yellow
+        oppose   => [ qq( #FF9F00 #FF7F00 #FF5F5F ) ],  # dark orange
+        oppose1  => [ qq( #FF7F00 #FF7F7F #FF007F ) ],  # salmon
+        oppose2  => [ qq( #FF005F #FF007F #FF5F7F ) ],  # deep pink
+    },
+);
 
 # initialize diagram parameters
 # steps: compute polygon vertices, calculate length of polygon sides, compute colors to represent candidates
@@ -159,7 +174,7 @@ sub do_aux
     # draw polygon background
     draw_bg( $svg, \%diagram );
 
-    # draw radiating triangles from each vertex to the others
+    # draw radiating arrows from each vertex to the others
     foreach my $from ( 0 .. $sides-1 ) {
         draw_at_vertex( $svg, \%diagram, $from );
     }
