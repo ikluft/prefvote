@@ -8,6 +8,7 @@ Kluft Rank-Rate (KR2) voting method documentation
 * <a href="#condorcet-tiebreaking">Condorcet tie-breaking</a>
 * <a href="#rating-levels">Rating levels</a>
   * <a href="#comparison-markers">Comparisons involving rating bound markers</a>
+* <a href="#planned-changes-2026-12">Planned changes in December 2026</a>
 
 ## Details of the Kluft Rank-Rate (KR2) method
 
@@ -124,3 +125,14 @@ Sorting PrefVote's voting results involves [three-way comparisons](https://en.wi
 <td>n/a</td>
 </tr>
 </table>
+
+### <a name="planned-changes-2026-12">Planned changes in December 2026</a>
+
+Analysis of voting at the Portland Linux Kernel Meetup to select the meeting date has come up with some observations and planned tuning of the algorithm. The Copeland Score has not been reliable enough as a primary sorting key, and will only be used to determine if there is a Condorcet Winner. Two new sorting keys will be added based on additional tallying of the ratings on each ballot cast.
+
+* Copeland Score will be used only to determine if there is a Condorcet Winner, and select it if present.
+* In KR2 configurations that use ratings (Levels 2-5), two sorting keys are added in this order:
+    * the rating (support, neutral, oppose) level of each choice, and
+    * the "net support" (support minus oppose) totals for each choice.
+* In all KR2 levels (1-5), the average choice rank will remain the next sorting key.
+* An internal final sorting key also remains, which handles rules for comparison of rating boundary markers and regular choices so that the choices and markers are sorted in the correct order if they are otherwise equal.  Rating boundary markers always sort against each other in their defined order, support &gt; neutral &gt; oppose.  Regular choices are a tie if they are equal.  A support marker sorts after regular choices in a tie, necessary for the choices to be considered supported.  A neutral marker and a regular choice are allowed to be tied.  An oppose marker sorts before regular choices in a tie, necessary for the choices to be considered opposed.
