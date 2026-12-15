@@ -39,9 +39,17 @@ The next algorithm implemented in PrefVote was [Ranked Pairs](https://electowiki
 This voting method came as a result of my development of PrefVote, getting to compare the various ranked-choice and Condorcet voting methods. While the Ranked Pairs/Tideman and Schulze methods are technically sound, graph theory is too complex to explain to the public. In search of a simpler method which is still also technically sound, I developed the [Kluft Rank-Rate Method (KR2)](doc/kr2/).
 
   * Condorcet pairwise comparisons between choices (like a round-robin tournament) are still done like other Condorcet methods.
-  * Ranked ballots are each processed by two different methods and sorted by those criteria:
-    * The primary sorting criteria is the Copeland Score, wins minus losses from the Condorcet pairwise comparisons.
-    * The secondary sorting criteria, when there are ties in the primary, is the average choice rank (ACR) of each choice's positions on each ballot. This tie-breaker is a positional or cardinal voting method.
+  * Ranked ballots are each processed and sorted by multiple criteria:
+    * This is being updated - the following was the initial configuration from April to December 2026:
+      * The primary sorting criteria is the Copeland Score, wins minus losses from the Condorcet pairwise comparisons.
+      * The secondary sorting criteria, when there are ties in the primary, is the average choice rank (ACR) of each choice's positions on each ballot. This tie-breaker is a positional or cardinal voting method.
+    * After the Dec 2026 update, the following is planned:
+      * The primary sorting criteria is the Copeland Score (wins-losses) only to determine if there is a Condorcet winner, or alternatively a Condorcet set number
+      * In KR2 configurations that use ratings (Levels 2-5), two sorting keys are added in this order:
+        * the rating (support, neutral, oppose) level of each choice, and
+        * the "net support" (support minus oppose) totals for each choice.
+      * In all KR2 levels (1-5), the average choice rank will remain the next sorting key.
+  * An internal final sorting key handles rules for comparison of rating boundary markers and regular choices
 
 Each poll may be configured (before voting begins) to allow voters to rate choices by moving them into boxes for support and oppose, or maybe also neutral, strong support and strong oppose. By default there are no rating levels and voting is handled like other ranked-choice algorithms. If ratings are used, the rating boundaries become part of each ballot and show divisions by support and opposition through the boundaries' places in the final ranking.
 
