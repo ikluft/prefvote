@@ -130,7 +130,7 @@ Sorting PrefVote's voting results involves [three-way comparisons](https://en.wi
 
 Analysis of voting at the Portland Linux Kernel Meetup to select the meeting date has come up with some observations and planned tuning of the algorithm. The Copeland Score has not been reliable enough as a primary sorting key, and will only be used to determine if there is a Condorcet Winner. Two new sorting keys will be added based on additional tallying of the ratings on each ballot cast.
 
-* Copeland Score will be used only to determine if there is a Condorcet Winner, and select it if present.
+* Copeland Score, or a score related to Condorcet set analysis, will be used only to determine if there is a Condorcet Winner, and select it if present.
 * In KR2 configurations that use ratings (Levels 2-5), two sorting keys are added in this order:
     * the rating (support, neutral, oppose) level of each choice, and
     * the "net support" (support minus oppose) totals for each choice.
