@@ -24,7 +24,8 @@ use Set::Tiny qw(set);
 use Moo;
 use MooX::TypeTiny;
 use MooX::HandlesVia;
-use Types::Common         qw(Int IntRange Str ArrayRef HashRef Map InstanceOf PositiveOrZeroInt NonEmptySimpleStr);
+use Types::Common         qw(Int IntRange Num Str ArrayRef HashRef Map InstanceOf PositiveOrZeroInt NonEmptySimpleStr
+                             PositiveInt Tuple);
 use PrefVote::Core::Float qw(fp_equal fp_cmp);
 use PrefVote::Core::Set   qw(Set);
 use PrefVote::KR2::PairData;
@@ -140,6 +141,19 @@ has copeland => (
     is          => 'rw',
     isa         => HashRef [ Int ],
     default     => sub { return {} },
+);
+
+# hash of KR2 tier data per candidate
+# KR2 tiers are groupings to set base ordering of candidates in results by a tuple with the following:
+# - Condorcet ranking set: Smith Winner Set is set 1, Smith Loser Set is last [ascending order]
+# - KR2 rank level: result level (derived from choice_to_level, converted to integer index) [ascending order]
+# - net support: candidate support minus oppose score [descending order]
+# (Note: KR2 Level 1 has no ratings and only uses Condorcet, so rank level is always 1 and net support is always 0)
+# Tie-breaking ordering of results within each set is by average choice rank ACR.
+has tier => (
+    is      => 'rw',
+    isa     => HashRef [ Tuple [ PositiveInt, PositiveInt, Num ] ],
+    default => sub { return {} },
 );
 
 # number of rating levels used in the voting
@@ -287,7 +301,7 @@ sub get_mov
     return $self->{pair}{$cand_i}{$cand_j}->get_mov();
 }
 
-# get a choice/candidate's Copeland Score (total pairwise wins minus losses) for Condorcet result ordering
+# get a choice/candidate's Copeland Score (total pairwise wins minus losses) for initial Condorcet ordering
 sub cand_copeland_score
 {
     my ( $self, $cand ) = @_;
