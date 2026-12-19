@@ -44,10 +44,7 @@ This voting method came as a result of my development of PrefVote, getting to co
       * The primary sorting criteria is the Copeland Score, wins minus losses from the Condorcet pairwise comparisons.
       * The secondary sorting criteria, when there are ties in the primary, is the average choice rank (ACR) of each choice's positions on each ballot. This tie-breaker is a positional or cardinal voting method.
     * After the Dec 2026 update, the following is planned:
-      * The primary sorting criteria is the Copeland Score (wins-losses) only to determine if there is a Condorcet winner, or alternatively a Condorcet set number
-      * In KR2 configurations that use ratings (Levels 2-5), two sorting keys are added in this order:
-        * the rating (support, neutral, oppose) level of each choice, and
-        * the "net support" (support minus oppose) totals for each choice.
+      * The primary sorting criteria is a KR2 Tier to group results by Condorcet sets and, for KR2 levels 2-5 (those with ratings), sort by rating and "net support" (support minus oppose) of each choice
       * In all KR2 levels (1-5), the average choice rank will remain the next sorting key.
   * An internal final sorting key handles rules for comparison of rating boundary markers and regular choices
 
