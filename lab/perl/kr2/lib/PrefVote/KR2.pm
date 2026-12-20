@@ -484,11 +484,12 @@ sub cmp_rating_rules
 }
 
 # comparison function for sorting results
+# TODO: KR2 tiers
 sub cmp_choice
 {
     my ( $self, $cand1, $cand2 ) = @_;
 
-    # 1st comparison: Copeland Scores (pairwise wins minus losses) in descending order
+    # 1st comparison: KR2 Tier (Condorcet ranking set, KR2 rating, KR2 net support )
     my $copeland1 = $self->cand_copeland_score($cand1);
     my $copeland2 = $self->cand_copeland_score($cand2);
     if ( $copeland1 != $copeland2 ) {
@@ -537,8 +538,9 @@ sub _count_markers
 
 # use Margin of Victory table to determine voting result order
 # candidates are sorted by two factors:
-# primary: Copeland Score (count of pairwise wins minus pairwise defeats, 0 for ties)
+# primary: KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support)
 # secondary: PrefVote average choice rank ACR
+# TODO: KR2 tiers
 sub mov_order
 {
     my $self = shift;
@@ -607,7 +609,7 @@ sub count
     # compute Condorcet result ordering
     $self->compute_condorcet();
 
-    # result ordering using Copeland Score (count of pairwise wins minus pairwise defeats, 0 for ties) & PrefVote ACR
+    # result ordering using KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support) & PrefVote ACR
     $self->mov_order();
 
     # save per-candidate final results in PrefVote::Core's choice_to_result map
