@@ -24,9 +24,11 @@ The Kluft Rank-Rate (KR2) voting method combines ranked choice ballots in multip
 
 ### <a name="condorcet-compliance">Condorcet compliance</a>
 
-KR2 is a Condorcet-compliant system. That means the definition starts with using ranked preference ballot data to perform pairwise comparisons among all candidates. If one candidate beats all the others in pairwise comparisons, then that candidate wins.
+KR2 is a Condorcet-compliant system. That means the definition starts with using ranked preference ballot data to perform pairwise comparisons among all candidates. If one candidate beats all the others in pairwise comparisons, then that candidate is called the "Condorcet Winner".
 
-It is possible for close elections to have two or more candidates either tie or make a cycle of beating each other which prevents having one pairwise winner. All Condorcet methods differ in how to handle these ties, also known as the Condorcet Paradox. KR2 orders the candidates by their [Copeland Score](https://electowiki.org/wiki/Copeland%27s_method), which is the number of pairwise wins minus the pairwise losses, with pairwise ties counting as zero. It acts like a round-robin tournament, where competing teams play against each other to make such a ranking order. Except the ranked preference ballots contain enough information to order the candidates by [Copeland Score](https://electowiki.org/wiki/Copeland%27s_method). A Condorcet Winner, if present, will always win this ranking.
+The Condorcert Winner is a high bar. It is possible for close elections to have two or more candidates make a cycle of beating each other which prevents having a Condorcet Winner. That can be treated like a tie. All Condorcet methods differ in how to handle these ties, also known as the Condorcet Paradox.
+
+KR2 orders the candidates by their [Copeland Score](https://electowiki.org/wiki/Copeland%27s_method), which is the number of pairwise wins minus the pairwise losses, with pairwise ties counting as zero. It acts like a round-robin tournament, where competing teams play against each other to make such a ranking order. Except the ranked preference ballots contain enough information to order the candidates by [Copeland Score](https://electowiki.org/wiki/Copeland%27s_method). A Condorcet Winner, if present, will always win this ranking.
 
 ### <a name="condorcet-tiebreaking">Condorcet tie-breaking</a>
 
@@ -128,7 +130,7 @@ Sorting PrefVote's voting results involves [three-way comparisons](https://en.wi
 
 ### <a name="planned-changes-2026-12">Planned changes in December 2026</a>
 
-Analysis of voting at the Portland Linux Kernel Meetup to select the meeting date has come up with some observations and planned tuning of the algorithm. The Copeland Score has not been reliable enough as a primary sorting key, and will only be used to determine if there is a Condorcet Winner. The updated algorithm changes sorting keys based on additional tallying of the ratings on each ballot cast.
+Analysis of voting at the Portland Linux Kernel Meetup to select the meeting date has come up with some observations and planned tuning of the algorithm. The Copeland Score has not been reliable enough as a primary sorting key, and will only be used to compute Condorcet groupings in the results. The updated algorithm changes sorting keys based on additional tallying of the ratings on each ballot cast.
 
 * KR2 Tier for primary ordering
   * Condorcet Ranking Set number, to group results by Condorcet results. i.e. Smith Winner Set is set 1, Smith Loser Set is last
