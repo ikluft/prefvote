@@ -134,8 +134,8 @@ Analysis of voting at the Portland Linux Kernel Meetup to select the meeting dat
 
 * KR2 Tier for primary ordering
   * Condorcet Ranking Set number, to group results by Condorcet results. i.e. Smith Winner Set is set 1, Smith Loser Set is last
-    * an integer index of the rating (support, neutral, oppose) level of each choice, and
-    * the "net support" (support minus oppose) totals for each choice.
-    * (note that in KR2 Level 1 there are no ratings and only uses Condorcet sets. So the rating index is always 1 and net support is always 0.)
+  * an integer index of the rating (support, neutral, oppose) level of each choice, and
+  * the "net support" (support minus oppose) totals for each choice.
+  * (note that in KR2 Level 1 there are no ratings and only uses Condorcet sets. So the rating index is always 1 and net support is always 0.)
 * In all KR2 levels (1-5), the average choice rank remains the tie-breaker sorting key.
 * An internal final sorting key also remains, which handles rules for comparison of rating boundary markers and regular choices so that the choices and markers are sorted in the correct order if they are otherwise equal.  Rating boundary markers always sort against each other in their defined order, support &gt; neutral &gt; oppose.  Regular choices are a tie if they are equal.  A support marker sorts after regular choices in a tie, necessary for the choices to be considered supported.  A neutral marker and a regular choice are allowed to be tied.  An oppose marker sorts before regular choices in a tie, necessary for the choices to be considered opposed.
