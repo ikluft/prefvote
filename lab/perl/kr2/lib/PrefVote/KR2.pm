@@ -143,6 +143,13 @@ has copeland => (
     default     => sub { return {} },
 );
 
+# list of result ordering in Condorcet ranking sets
+has condorcet_ranking => (
+    is          => 'rw',
+    isa         => ArrayRef [ Set [Str] ],
+    default     => sub { return []; },
+);
+
 # hash of KR2 tier data per candidate
 # KR2 tiers are groupings to set base ordering of candidates in results by a tuple with the following:
 # - Condorcet ranking set: Smith Winner Set is set 1, Smith Loser Set is last [ascending order]
@@ -166,10 +173,10 @@ has levels => (
     default     => 1,
 );
 
-# hash for looking up result level (support, neutral, oppose) for each choice, for use by result diagrams and tables
+# hash for looking up result level (support, neutral, oppose) for each choice, used by KR2 tier and diagrams/tables
 has choice_to_level => (
     is          => 'rw',
-    isa         => Map [ NonEmptySimpleStr, NonEmptySimpleStr ],
+    isa         => Map [ NonEmptySimpleStr ],
     handles_via => 'Hash',
     handles     => {
         c2l_exists => 'exists',
@@ -422,6 +429,55 @@ sub compute_condorcet
             $self->set_mov( $cand_i, $cand_j, $pref_ij - $pref_ji );
             $self->set_mov( $cand_j, $cand_i, $pref_ji - $pref_ij );
         }
+    }
+
+    return;
+}
+
+# compute Condorcet ranking sets
+# This is more technically a Smith Set Ranking. See https://electowiki.org/wiki/Condorcet_ranking#Smith_set_ranking
+# Condorcet Winner or Smith Set make set 1, and following groupings get incremented set numbers
+sub compute_condorcet_sets
+{
+    my $self = shift;
+
+    # start with list of candidates ordered by Copeland Score (wins-losses)
+    my @cand_order = sort { $self->cand_copeland_score($a) <=> $self->cand_copeland_score($b) } $self->choices_keys();
+    my $todo = Set::Tiny->new( @cand_order );
+
+    # construct condorcet sets of successive groupings that have wins against each other
+    # for a Condorcet Winner, it will make a set with that member only, then proceed to check remaining choices again
+    my $set_num = 1;  # count of current sequential set number
+    foreach my $cand ( @cand_order ) {
+        # check if this item is still in the to-do list, otherwise already processed
+        if ( not $todo->has( $cand )) {
+            next;
+        }
+
+        # start a new set and populate it with any candidates that have wins over the current set
+        my $cur_set = Set::Tiny->new();
+        my @pending = ( $cand );
+
+        # for candidates on pending list, add any candidates with wins against them to the pending list
+        # continue building the current set while pending list is nonempty
+        while ( my $pending_item = shift @pending ) {
+            # move pending item to current set
+            $cur_set->insert( $pending_item );
+            $todo->remove( $pending_item );
+            $self->{tier}{ $pending_item } = [ $set_num ];
+
+            # add any candidates with wins against the pending item and add them to the pending list
+            foreach my $opponent ( @cand_order ) {
+                ( $todo->has( $opponent )) or next;  # only check candidates still in the todo set
+                if ( $self->get_mov( $pending_item, $opponent ) < 0 ) {
+                    push @pending, $opponent;
+                }
+            }
+        }
+
+        # save set and increment set number
+        push @{ $self->{condorcet_ranking}}, $cur_set;
+        $set_num++;
     }
 
     return;
