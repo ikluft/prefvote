@@ -14,6 +14,8 @@ package PrefVote::KR2;
 
 use utf8;
 use autodie;
+use feature qw(state);
+use if $] < 5.040, 'experimental', qw(boolean);  # boolean is experimental starting 5.36, ending 5.40
 use builtin qw(true false);
 use Carp qw(confess);
 use Data::Dumper;
@@ -147,6 +149,13 @@ has copeland => (
 has condorcet_ranking => (
     is          => 'rw',
     isa         => ArrayRef [ Set [Str] ],
+    default     => sub { return []; },
+);
+
+# tally from ballots of rating levels for each candidate
+has rating_tally => (
+    is          => 'rw',
+    isa         => ArrayRef [ ArrayRef [Int]],
     default     => sub { return []; },
 );
 
@@ -397,17 +406,30 @@ sub tally_preferences
         }
 
         # choices contained on the ballot have all pairwise preferences recorded
+        my $marker_count = 0;  # reset marker count each ballot for rating level tally
         for ( my $pos1 = 0 ; $pos1 < scalar @ballot_items - 1 ; $pos1++ ) {
 
             # mark all following items on the ballot as less-favored than the current item
             # This adds 2 levels of loops to support potential ties within each position.
             my @item1 = item2list( $ballot_items[$pos1] );
             foreach my $cand_i (@item1) {
+                # increment pairwise comparisons between this candidate and all others
                 for ( my $pos2 = $pos1 + 1 ; $pos2 < scalar @ballot_items ; $pos2++ ) {
                     my @item2 = item2list( $ballot_items[$pos2] );
                     foreach my $cand_j (@item2) {
                         $self->add_preference( $cand_i, $cand_j, $ballot->{quantity} );
                     }
+                }
+
+                # tally rating level of each ballot preference divided by rating boundary markers
+                if ( substr( $cand_i, 0, 1 ) eq "_" ) {
+                    # found a marker, increment count for tally category
+                    $marker_count++;
+                } else {
+                    if ( not exists $self->{rating_tally}{$cand_i}) {
+                        $self->{rating_tally}{$cand_i} = [(0) x $self->levels() ];
+                    }
+                    $self->{rating_tally}{$cand_i}[$marker_count] += $ballot->{quantity};
                 }
             }
         }
@@ -438,18 +460,91 @@ sub compute_condorcet
     return;
 }
 
+# count rating bound markers when found, save current rating level for candidate
+# called by mov_order()
+sub _count_markers
+{
+    my ( $self, $cand, $markers_seen_ref ) = @_;
 
+    # check for rating bound markers, count when found, otherwise save current rating level for candidate
+    if ( substr( $cand, 0, 1 ) eq '_' ) {
+        # rating bound marker detected - verify it's the correct one in sequence
+        my $expected = $self->{rating_def}{bounds}[$$markers_seen_ref];
+        if ( $cand eq $expected ) {
+            $$markers_seen_ref += 1;
+        } else {
+            # throw exception for internal data integrity violation if markers are out of order
+            PrefVote::Core::Exception->throw(
+                description => "mov_order: rating bound marker out of order - found $cand, expected $expected" );
+        }
+    } else {
+        # regular choice, not a rating bound marker: set the current rating level for the candidate
+        $self->c2l_set( $cand, $self->{rating_def}{levels}[$$markers_seen_ref]);
+    }
+    return;
+}
 
-# compute Condorcet ranking sets
-# This is more technically a Smith Set Ranking. See https://electowiki.org/wiki/Condorcet_ranking#Smith_set_ranking
-# Condorcet Winner or Smith Set make set 1, and following groupings get incremented set numbers
-sub compute_condorcet_sets
+# get integer index from rating level name, for KR2 Tier computation
+sub _c2l_int
+{
+    my ( $self, $cand ) = @_;
+    my $level = $self->c2l_get( $cand );
+
+    # check cache first
+    state %c2li_cache;  # persistent cache
+    if ( exists $c2li_cache{ $level }) {
+        return $c2li_cache{ $level };
+    }
+
+    # find level number via rating_def
+    for (my $i = 0; $i < scalar @{$self->{rating_def}{levels}}; $i++ ) {
+        if ( $self->{rating_def}{levels}[$i] eq $level ) {
+            # save in cache and return result
+            $c2li_cache{ $level } = $i;
+            return $i;
+        }
+    }
+
+    # throw exception: this should never be called with an invalid level name
+    PrefVote::Core::Exception->throw( 'c2l_int($cand) failed: invalid level $level' );
+}
+
+# get net support for a candidate based on ratings tally from ballots, for KR2 Tier computation
+sub _net_support
+{
+    my ( $self, $cand ) = @_;
+
+    # loop through rating levels, adding support tally and subtracting opposition tally - neutral counts for zero
+    my $levels_ref = $self->{rating_def}{levels};
+    my $net_support = 0;
+    for ( my $level_num = 0; $level_num < scalar @$levels_ref; $level_num++ ) {
+        my $level_name = $self->{rating_def}{levels}[ $level_num ];
+        if ( substr( $level_name, 0, 7 ) eq "support" ) {
+            $net_support += $self->{rating_tally}[ $level_num ];
+        } elsif ( substr( $level_name, 0, 6 ) eq "oppose" ) {
+            $net_support -= $self->{rating_tally}[ $level_num ];
+        }
+    }
+    return $net_support;
+}
+
+# compute KR2 Tiers of each candidate
+# KR2 Tier consists of a tuple with Condorcet ranking set, KR2 rank level and net support
+# - Condorcet ranking sets group results by Smith Set Ranking. (This ensures Condorcet compliance.)
+#   See https://electowiki.org/wiki/Condorcet_ranking#Smith_set_ranking
+#   Condorcet Winner or Smith Set make set 1, and following groupings get incremented set numbers.
+# - KR2 rank level groups results divided by rating boundary markers in the results
+# - net support sets order (breaks ties) in result groupings by candidate support minus oppose score
+sub compute_kr2_tiers
 {
     my $self = shift;
 
     # start with list of candidates ordered by Copeland Score (wins-losses)
     my @cand_order = sort { $self->cand_copeland_score($a) <=> $self->cand_copeland_score($b) } $self->choices_keys();
     my $todo = Set::Tiny->new( @cand_order );
+
+    # initialize count of rating boundary markers and candidate rank level in results
+    my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
 
     # construct condorcet sets of successive groupings that have wins against each other
     # for a Condorcet Winner, it will make a set with that member only, then proceed to check remaining choices again
@@ -467,12 +562,17 @@ sub compute_condorcet_sets
         # for candidates on pending list, add any candidates with wins against them to the pending list
         # continue building the current set while pending list is nonempty
         while ( my $pending_item = shift @pending ) {
+            # count rating bound markers when found, save current rating level for candidate
+            $self->_count_markers( $pending_item, \$markers_seen );
+
             # move pending item to current set
             $cur_set->insert( $pending_item );
             $todo->remove( $pending_item );
-            $self->{tier}{ $pending_item } = [ $set_num ];
+            $self->{tier}{ $pending_item } = [ $set_num,
+                $self->_c2l_int( $pending_item ),
+                $self->_net_support( $pending_item )];
 
-            # add any candidates with wins against the pending item and add them to the pending list
+            # add any candidates with wins against the pending item to the pending list
             foreach my $opponent ( @cand_order ) {
                 ( $todo->has( $opponent )) or next;  # only check candidates still in the todo set
                 if ( $self->get_mov( $pending_item, $opponent ) < 0 ) {
@@ -500,8 +600,7 @@ sub compute_condorcet_sets
 #   * rationale: unrated items start out by default being tied to neutral when it exists, in even-numbered levels.
 #   In a tie between a regular ballot item and a support marker: the support marker is lesser.
 #   * rationale: tying with a support marker, the item must be above the marker in the results to show as supported.
-
-sub cmp_rating_rules
+sub _cmp_rating_rules
 {
     my ( $self, $cand1, $cand2 ) = @_;
 
@@ -542,7 +641,26 @@ sub cmp_rating_rules
 
     # all possibilities exhausted - should never reach here
     # (The rules above will need updating if new rating bound markers are ever added. That would break here.)
-    confess( "cmp_rating_rules( $cand1, $cand2 ) failed - possible corrupted data or marker rules need update" );
+    confess( "_cmp_rating_rules( $cand1, $cand2 ) failed - possible corrupted data or marker rules need update" );
+}
+
+# compare candidates for KR2 Tier (Condorcet ranking set, KR2 rating, KR2 net support)
+sub _cmp_kr2_tier
+{
+    my ( $self, $cand1, $cand2 ) = @_;
+
+    # KR2 Tier index 0: Condorcet ranking set (Smith Set ranking) [ascending order, regular cmp cand1 <=> cand2]
+    if ( $self->{tier}{ $cand1 }[0] != $self->{tier}{ $cand2 }[0] ) {
+        return $self->{tier}{ $cand1 }[0] <=> $self->{tier}{ $cand2 }[0];
+    }
+
+    # KR2 Tier index 1: KR2 rating [ascending order, regular cmp cand1 <=> cand2]
+    if ( $self->{tier}{ $cand1 }[1] != $self->{tier}{ $cand2 }[1] ) {
+        return $self->{tier}{ $cand1 }[1] <=> $self->{tier}{ $cand2 }[1];
+    }
+
+    # KR2 Tier index 2: KR2 net support [descending order, reverse cmp cand2 <=> cand1]
+    return $self->{tier}{ $cand2 }[2] <=> $self->{tier}{ $cand1 }[2];
 }
 
 # comparison function for sorting results
@@ -551,11 +669,10 @@ sub cmp_choice
 {
     my ( $self, $cand1, $cand2 ) = @_;
 
-    # 1st comparison: KR2 Tier (Condorcet ranking set, KR2 rating, KR2 net support )
-    my $copeland1 = $self->cand_copeland_score($cand1);
-    my $copeland2 = $self->cand_copeland_score($cand2);
-    if ( $copeland1 != $copeland2 ) {
-        return $copeland2 <=> $copeland1;  # order Copeland Scores from high to low
+    # 1st comparison: KR2 Tier (Condorcet ranking set, KR2 rating, KR2 net support)
+    my $kr2_tier_cmp = $self->_cmp_kr2_tier( $cand1, $cand2 );
+    if ( $kr2_tier_cmp != 0 ) {
+        return $kr2_tier_cmp;  # cand1 <=> cand2 for KR2 Tier data
     }
 
     # 2nd comparison: choice/candidate's average choice rank ACR (ballot position) in ascending order
@@ -567,31 +684,7 @@ sub cmp_choice
     }
 
     # 3rd comparison: in case of tie by 1st & 2nd comparison, use rules for ballot items vs rating bound markers
-    return $self->cmp_rating_rules($cand1, $cand2);
-}
-
-# count rating bound markers when found, save current rating level for candidate
-# called by mov_order()
-sub _count_markers
-{
-    my ( $self, $cand, $markers_seen_ref ) = @_;
-
-    # check for rating bound markers, count when found, otherwise save current rating level for candidate
-    if ( substr( $cand, 0, 1 ) eq '_' ) {
-        # rating bound marker detected - verify it's the correct one in sequence
-        my $expected = $self->{rating_def}{bounds}[$$markers_seen_ref];
-        if ( $cand eq $expected ) {
-            $$markers_seen_ref += 1;
-        } else {
-            # throw exception for internal data integrity violation if markers are out of order
-            PrefVote::Core::Exception->throw(
-                description => "mov_order: rating bound marker out of order - found $cand, expected $expected" );
-        }
-    } else {
-        # regular choice, not a rating bound marker: set the current rating level for the candidate
-        $self->c2l_set( $cand, $self->{rating_def}{levels}[$$markers_seen_ref]);
-    }
-    return;
+    return $self->_cmp_rating_rules($cand1, $cand2);
 }
 
 # use Margin of Victory table to determine voting result order
@@ -609,12 +702,8 @@ sub mov_order
     # detect ties and build result rankings
     my $elimination_marker = $self->{rating_def}{elimination};
     my $after_elimination_marker = false;
-    my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
     while ( scalar @choices ) {
         my $leader     = shift @choices;
-
-        # count rating bound markers when found, save current rating level for candidate
-        $self->_count_markers( $leader, \$markers_seen );
 
         # set flag if oppose rating bound marker found
         my $seen_elimination_marker = false;
@@ -630,9 +719,6 @@ sub mov_order
             if (( defined $elimination_marker ) and ( $tie_cand eq $elimination_marker )) {
                 $seen_elimination_marker = true;
             }
-
-            # count rating bound markers when found, save current rating level for candidate
-            $self->_count_markers( $tie_cand, \$markers_seen );
         }
 
         # add the set/group to either eliminated or winning result list
@@ -663,8 +749,11 @@ sub count
     # tally preferences into one-way candidate-pair totals
     $self->tally_preferences();
 
-    # compute Condorcet result ordering
+    # compute Condorcet pairwise comparisons between all candidates
     $self->compute_condorcet();
+
+    # compute KR2 Tiers for result ordering
+    $self->compute_kr2_tiers();
 
     # result ordering using KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support) & PrefVote ACR
     $self->mov_order();
