@@ -155,8 +155,8 @@ has condorcet_ranking => (
 # tally from ballots of rating levels for each candidate
 has rating_tally => (
     is          => 'rw',
-    isa         => ArrayRef [ ArrayRef [Int]],
-    default     => sub { return []; },
+    isa         => HashRef [ ArrayRef [Int]],
+    default     => sub { return {}; },
 );
 
 # hash of KR2 tier data per candidate
@@ -520,9 +520,9 @@ sub _net_support
     for ( my $level_num = 0; $level_num < scalar @$levels_ref; $level_num++ ) {
         my $level_name = $self->{rating_def}{levels}[ $level_num ];
         if ( substr( $level_name, 0, 7 ) eq "support" ) {
-            $net_support += $self->{rating_tally}[ $level_num ];
+            $net_support += $self->{rating_tally}{ $cand }[ $level_num ];
         } elsif ( substr( $level_name, 0, 6 ) eq "oppose" ) {
-            $net_support -= $self->{rating_tally}[ $level_num ];
+            $net_support -= $self->{rating_tally}{ $cand }[ $level_num ];
         }
     }
     return $net_support;
