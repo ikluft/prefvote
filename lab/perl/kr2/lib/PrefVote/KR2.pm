@@ -589,7 +589,7 @@ sub compute_kr2_tiers
             # add any candidates with wins against the pending item to the pending list
             foreach my $opponent ( @cand_order ) {
                 ( $todo->has( $opponent )) or next;  # only check candidates still in the todo set
-                if ( $self->get_mov( $pending_item, $opponent ) < 0 ) {
+                if ( $self->get_mov( $pending_item, $opponent ) <= 0 ) {
                     push @pending, $opponent;
                 }
             }
