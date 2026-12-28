@@ -199,7 +199,7 @@ sub get_rating_def
     return \%rating_def;
 }
 
-# PrefVote::Core::init_core calls subclass init_hook() if provided: add rating bound markers to list of ballot choices
+# PrefVote::Core::init_core calls subclass init_subclass() if provided: add rating bound markers to ballot choice list
 sub init_subclass
 {
     my $self = shift;
@@ -209,8 +209,12 @@ sub init_subclass
         PrefVote::Core::Exception->throw( description => "KR2 init_subclass() found non-hash in choices" );
     }
 
+    # save marker names for the rating level for quick internal reference
+    # also stashes the ref where output templates and diagrams can find it in the result_data
+    $self->{rating_def} = $rating_def{ $self->levels() };
+
     # append KR2 rating bound markers to choices
-    foreach my $marker ( @{$rating_def{ $self->levels() }{bounds}} ) {
+    foreach my $marker ( @{$self->{rating_def}{bounds}} ) {
         $self->{choices}{$marker} = "[rating bound $marker]";
     }
     return;
@@ -238,7 +242,7 @@ sub validate_ballot
     }
 
     # rating bound markers must match expected list: identical order, not missing any, not adding new ones
-    my @marker_expected = @{ $rating_def{ $self->levels() }{bounds} };
+    my @marker_expected = @{ $self->{rating_def}{bounds} };
     my $marker_fail = false;
     if ( scalar @markers != scalar @marker_expected ) {
         $marker_fail = true;
@@ -374,7 +378,7 @@ sub tally_preferences
         # if implicit ranking is enabled, which it always should be in KR2, insert missing items at default position
         if ( $self->get_flag('implicit_ranking') ) {
             my @omitted  = grep { not exists $seen_on_ballot{$_} } @choices;
-            my $default_pos = $rating_def{ $self->levels() }{default};
+            my $default_pos = $self->{rating_def}{default};
             my $marker_name = $default_pos->[1] // "";
             if ( $default_pos->[0] eq "end" ) {
                 # append omitted items in a separate ranking position at the end
@@ -433,6 +437,8 @@ sub compute_condorcet
 
     return;
 }
+
+
 
 # compute Condorcet ranking sets
 # This is more technically a Smith Set Ranking. See https://electowiki.org/wiki/Condorcet_ranking#Smith_set_ranking
@@ -569,12 +575,11 @@ sub cmp_choice
 sub _count_markers
 {
     my ( $self, $cand, $markers_seen_ref ) = @_;
-    my $rating_def_ref = $rating_def{ $self->levels() };
 
     # check for rating bound markers, count when found, otherwise save current rating level for candidate
     if ( substr( $cand, 0, 1 ) eq '_' ) {
         # rating bound marker detected - verify it's the correct one in sequence
-        my $expected = $rating_def_ref->{bounds}[$$markers_seen_ref];
+        my $expected = $self->{rating_def}{bounds}[$$markers_seen_ref];
         if ( $cand eq $expected ) {
             $$markers_seen_ref += 1;
         } else {
@@ -584,11 +589,8 @@ sub _count_markers
         }
     } else {
         # regular choice, not a rating bound marker: set the current rating level for the candidate
-        $self->c2l_set( $cand, $rating_def_ref->{levels}[$$markers_seen_ref]);
+        $self->c2l_set( $cand, $self->{rating_def}{levels}[$$markers_seen_ref]);
     }
-
-    # save marker names for the rating level so output templates and diagrams can find it in the result_data
-    $self->{rating_def} = $rating_def_ref;
     return;
 }
 
@@ -605,8 +607,7 @@ sub mov_order
     my @choices = sort { $self->cmp_choice( $a, $b ) } $self->choices_keys();
 
     # detect ties and build result rankings
-    my $rating_def_ref = $rating_def{ $self->levels() };
-    my $elimination_marker = $rating_def_ref->{elimination};
+    my $elimination_marker = $self->{rating_def}{elimination};
     my $after_elimination_marker = false;
     my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
     while ( scalar @choices ) {
