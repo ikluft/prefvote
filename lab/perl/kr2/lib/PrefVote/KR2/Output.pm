@@ -32,13 +32,13 @@ sub do_counting_table
     my $pair = $result_data->{pair};
 
     # start with heading row
-    my @result_rows = [ "", "wins-loss", @candidates ];
+    my @result_rows = [ "", "Condorcet Set", "wins-loss", @candidates ];
 
     # generate victory matrix rows
     foreach my $i (@candidates) {
 
         # candidate name starts the row
-        my @row = ($i, $result_data->{copeland}{$i});
+        my @row = ($i, $result_data->{tier}{$i}[0], $result_data->{copeland}{$i});
 
         foreach my $j (@candidates) {
 
@@ -86,11 +86,11 @@ sub add_result_cols
 
     # with no parameter, return heading string
     if ( not defined $cand ) {
-        return ( "Rating" );
+        return ( "Condorcet Set", "Rating", "Net Support" );
     }
 
     # return rating level for requested candidate/choice
-    return ( $result_data->{choice_to_level}{$cand} );
+    return ( $result_data->{tier}{$cand}[0], $result_data->{choice_to_level}{$cand}, $result_data->{tier}{$cand}[2] );
 }
 
 1;

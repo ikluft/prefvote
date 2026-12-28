@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use autodie;
 use open ":std", ":encoding(UTF-8)";
-use Test::More tests => 118;
+use Test::More tests => 125;
 use Test::Exception;
 use Readonly;
 use Data::Dumper;
@@ -712,9 +712,10 @@ Readonly::Array my @result_expected => (
     },
     {
         'rows' => [
-            [ '', 'wins-loss', 'EVIL', 'FACTIOUS', 'CHAOTIC', 'BORING', 'ABNORMAL', 'DYSFUNCTIONAL' ],
+            [ '', 'Condorcet Set', 'wins-loss', 'EVIL', 'FACTIOUS', 'CHAOTIC', 'BORING', 'ABNORMAL', 'DYSFUNCTIONAL' ],
             [
                 'EVIL',
+                undef,
                 undef,
                 "\x{2298}",
                 "1 \x{2705}",
@@ -726,6 +727,7 @@ Readonly::Array my @result_expected => (
             [
                 'FACTIOUS',
                 undef,
+                undef,
                 "-1 \x{274c}",
                 "\x{2298}",
                 "12 \x{2705}",
@@ -735,6 +737,7 @@ Readonly::Array my @result_expected => (
             ],
             [
                 'CHAOTIC',
+                undef,
                 undef,
                 "-12 \x{274c}",
                 "-12 \x{274c}",
@@ -746,6 +749,7 @@ Readonly::Array my @result_expected => (
             [
                 'BORING',
                 undef,
+                undef,
                 "-7 \x{274c}",
                 "-10 \x{274c}",
                 "-2 \x{274c}",
@@ -756,6 +760,7 @@ Readonly::Array my @result_expected => (
             [
                 'ABNORMAL',
                 undef,
+                undef,
                 "-17 \x{274c}",
                 "-13 \x{274c}",
                 "-2 \x{274c}",
@@ -765,6 +770,7 @@ Readonly::Array my @result_expected => (
             ],
             [
                 'DYSFUNCTIONAL',
+                undef,
                 undef,
                 "-14 \x{274c}",
                 "-11 \x{274c}",
