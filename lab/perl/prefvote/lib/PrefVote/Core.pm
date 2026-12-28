@@ -16,6 +16,7 @@ package PrefVote::Core;
 use utf8;
 use feature qw(fc);
 use autodie;
+use if $] < 5.040, 'experimental', qw(boolean);  # boolean is experimental starting 5.36, ending 5.40
 use builtin qw(true false);
 use DateTime;
 use Readonly;
