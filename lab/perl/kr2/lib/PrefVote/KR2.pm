@@ -176,7 +176,7 @@ has levels => (
 # hash for looking up result level (support, neutral, oppose) for each choice, used by KR2 tier and diagrams/tables
 has choice_to_level => (
     is          => 'rw',
-    isa         => Map [ NonEmptySimpleStr ],
+    isa         => Map [ NonEmptySimpleStr, NonEmptySimpleStr ],
     handles_via => 'Hash',
     handles     => {
         c2l_exists => 'exists',
