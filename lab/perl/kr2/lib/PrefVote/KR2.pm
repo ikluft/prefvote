@@ -83,16 +83,23 @@ Readonly::Hash my %rating_def => (
     },
 );
 
-# rating reference order hash used in comparison/sorting for ties involving any types of rating bound markers
+# rating reference order hash used in comparison/sorting for ties involving level names and rating bound markers
 # The numbers are arbitary but set the correct relative order for known rating bound marker names.
 Readonly::Hash my %rating_ref_order => (
-    "_support2" => 7,
-    "_support1" => 6,
-    "_support"  => 5,
-    "_neutral"  => 4,
-    "_oppose"   => 3,
-    "_oppose1"  => 2,
-    "_oppose2"  => 1,
+    "support2" => +2,
+    "support1" => +1,
+    "support"  => +1,
+    "neutral"  => 0,
+    "oppose"   => -1,
+    "oppose1"  => -1,
+    "oppose2"  => -2,
+    "_support2" => +2,
+    "_support1" => +1,
+    "_support"  => +1,
+    "_neutral"  => 0,
+    "_oppose"   => -1,
+    "_oppose1"  => -1,
+    "_oppose2"  => -2,
 );
 
 # list of names of winners in order by place, ties shown by a set of the tied candidates
@@ -162,7 +169,7 @@ has rating_tally => (
 # hash of KR2 tier data per candidate
 # KR2 tiers are groupings to set base ordering of candidates in results by a tuple with the following:
 # - Condorcet ranking set: Smith Winner Set is set 1, Smith Loser Set is last [ascending order]
-# - KR2 rank level: result level (derived from choice_to_level, converted to integer index) [ascending order]
+# - KR2 rank level: result level (derived from choice_to_level, converted to integer index) [descending order]
 # - net support: candidate support minus oppose score [descending order]
 # (Note: KR2 Level 1 has no ratings and only uses Condorcet, so rank level is always 1 and net support is always 0)
 # Tie-breaking ordering of results within each set is by average choice rank ACR.
@@ -475,7 +482,8 @@ sub _count_markers
         } else {
             # throw exception for internal data integrity violation if markers are out of order
             PrefVote::Core::Exception->throw(
-                description => "mov_order: rating bound marker out of order - found $cand, expected $expected" );
+                description => "_count_markers (markers_seen=$$markers_seen_ref): rating bound marker out of order "
+                    . "- found $cand, expected $expected" );
         }
     } else {
         # regular choice, not a rating bound marker: set the current rating level for the candidate
@@ -488,25 +496,21 @@ sub _count_markers
 sub _c2l_int
 {
     my ( $self, $cand ) = @_;
+
+    # rating bound markers are fixed at their own rating level
+    if ( substr( $cand, 0, 1 ) eq "_" ) {
+        return $rating_ref_order{ $cand };
+    }
+
+    # choice_to_level lookup
+    if ( not $self->c2l_exists( $cand )) {
+        # throw exception for internal data integrity violation if choice_to_level lookup fails
+        PrefVote::Core::Exception->throw( description => "_c2l_int($cand): not found" );
+    }
     my $level = $self->c2l_get( $cand );
 
-    # check cache first
-    state %c2li_cache;  # persistent cache
-    if ( exists $c2li_cache{ $level }) {
-        return $c2li_cache{ $level };
-    }
-
-    # find level number via rating_def
-    for (my $i = 0; $i < scalar @{$self->{rating_def}{levels}}; $i++ ) {
-        if ( $self->{rating_def}{levels}[$i] eq $level ) {
-            # save in cache and return result
-            $c2li_cache{ $level } = $i;
-            return $i;
-        }
-    }
-
-    # throw exception: this should never be called with an invalid level name
-    PrefVote::Core::Exception->throw( 'c2l_int($cand) failed: invalid level $level' );
+    # find level number via %rating_ref_order
+    return $rating_ref_order{ $level };
 }
 
 # get net support for a candidate based on ratings tally from ballots, for KR2 Tier computation
@@ -514,15 +518,20 @@ sub _net_support
 {
     my ( $self, $cand ) = @_;
 
+    # return undef for rating bound markers
+    if ( substr( $cand, 0, 1 ) eq "_" ) {
+        return;
+    }
+
     # loop through rating levels, adding support tally and subtracting opposition tally - neutral counts for zero
     my $levels_ref = $self->{rating_def}{levels};
     my $net_support = 0;
-    for ( my $level_num = 0; $level_num < scalar @$levels_ref; $level_num++ ) {
-        my $level_name = $self->{rating_def}{levels}[ $level_num ];
+    for ( my $i = 0; $i < scalar @$levels_ref; $i++ ) {
+        my $level_name = $self->{rating_def}{levels}[ $i ];
         if ( substr( $level_name, 0, 7 ) eq "support" ) {
-            $net_support += $self->{rating_tally}{ $cand }[ $level_num ];
+            $net_support += $self->{rating_tally}{ $cand }[ $i ];
         } elsif ( substr( $level_name, 0, 6 ) eq "oppose" ) {
-            $net_support -= $self->{rating_tally}{ $cand }[ $level_num ];
+            $net_support -= $self->{rating_tally}{ $cand }[ $i ];
         }
     }
     return $net_support;
@@ -538,18 +547,21 @@ sub _net_support
 sub compute_kr2_tiers
 {
     my $self = shift;
+    $self->debug_print(__PACKAGE__." compute_kr2_tiers(): begin");
 
-    # start with list of candidates ordered by Copeland Score (wins-losses)
-    my @cand_order = sort { $self->cand_copeland_score($a) <=> $self->cand_copeland_score($b) } $self->choices_keys();
+    # start with list of candidates ordered by Copeland Score (wins-losses) as initial Condorcet ordering
+    my @cand_order = sort { $self->cand_copeland_score($b) <=> $self->cand_copeland_score($a) } $self->choices_keys();
     my $todo = Set::Tiny->new( @cand_order );
 
-    # initialize count of rating boundary markers and candidate rank level in results
+    # reset count of rating boundary markers and candidate rank level in results
     my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
 
     # construct condorcet sets of successive groupings that have wins against each other
     # for a Condorcet Winner, it will make a set with that member only, then proceed to check remaining choices again
     my $set_num = 1;  # count of current sequential set number
     foreach my $cand ( @cand_order ) {
+        $self->debug_print(__PACKAGE__." compute_kr2_tiers(): process $cand");
+
         # check if this item is still in the to-do list, otherwise already processed
         if ( not $todo->has( $cand )) {
             next;
@@ -562,6 +574,8 @@ sub compute_kr2_tiers
         # for candidates on pending list, add any candidates with wins against them to the pending list
         # continue building the current set while pending list is nonempty
         while ( my $pending_item = shift @pending ) {
+            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): pending $pending_item (markers_seen=$markers_seen)");
+
             # count rating bound markers when found, save current rating level for candidate
             $self->_count_markers( $pending_item, \$markers_seen );
 
@@ -586,6 +600,7 @@ sub compute_kr2_tiers
         $set_num++;
     }
 
+    $self->debug_print(__PACKAGE__." compute_kr2_tiers(): end");
     return;
 }
 
@@ -654,17 +669,16 @@ sub _cmp_kr2_tier
         return $self->{tier}{ $cand1 }[0] <=> $self->{tier}{ $cand2 }[0];
     }
 
-    # KR2 Tier index 1: KR2 rating [ascending order, regular cmp cand1 <=> cand2]
+    # KR2 Tier index 1: KR2 rating from %rating_ref_order [descending order, reverse cmp cand1 <=> cand1]
     if ( $self->{tier}{ $cand1 }[1] != $self->{tier}{ $cand2 }[1] ) {
-        return $self->{tier}{ $cand1 }[1] <=> $self->{tier}{ $cand2 }[1];
+        return $self->{tier}{ $cand2 }[1] <=> $self->{tier}{ $cand1 }[1];
     }
 
     # KR2 Tier index 2: KR2 net support [descending order, reverse cmp cand2 <=> cand1]
-    return $self->{tier}{ $cand2 }[2] <=> $self->{tier}{ $cand1 }[2];
+    return (( $self->{tier}{ $cand2 }[2] // 0 ) <=> ( $self->{tier}{ $cand1 }[2] // 0 ));
 }
 
 # comparison function for sorting results
-# TODO: KR2 tiers
 sub cmp_choice
 {
     my ( $self, $cand1, $cand2 ) = @_;
@@ -691,7 +705,6 @@ sub cmp_choice
 # candidates are sorted by two factors:
 # primary: KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support)
 # secondary: PrefVote average choice rank ACR
-# TODO: KR2 tiers
 sub mov_order
 {
     my $self = shift;
