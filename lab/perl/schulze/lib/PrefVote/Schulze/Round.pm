@@ -600,7 +600,7 @@ sub final_rank_links
     # attempt to break ties by marking cloned links in tied paths as forbidden and recomputing those strongest paths
     my @candidates   = $self->candidates_all();    # list of candidates in this round
     my $changes_made = 0;
-    for ( my $m_index = 0 ; $m_index < ( scalar @candidates ) - 1 ; $m_index++ ) {
+    for ( my $m_index = 0 ; $m_index <= ( scalar @candidates ) - 1 ; $m_index++ ) {
         my $m = $candidates[$m_index];
         for ( my $n_index = $m_index + 1 ; $n_index < scalar @candidates ; $n_index++ ) {
             my $n       = $candidates[$n_index];
