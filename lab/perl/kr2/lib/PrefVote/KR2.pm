@@ -589,25 +589,25 @@ sub compute_kr2_tiers
     foreach my $cand ( @cand_order ) {
         $self->debug_print(__PACKAGE__." compute_kr2_tiers(): process $cand");
 
-        # skip if this item has tier data, which means it was already processed
-        if ( exists $self->{tier}{ $cand }) {
-            next;
-        }
-
         # start a new set and populate it with any candidates that have wins over the current set
         my $cur_set = Set::Tiny->new();
         my @pending = ( $cand );
 
-        # for candidates on pending list, add any candidates with wins against them to the pending list
+        # for candidates on pending list, add any candidates with wins or ties against them to the pending list
         # continue building the current set while pending list is nonempty
         while ( my $pending_item = shift @pending ) {
             $self->debug_print(__PACKAGE__." compute_kr2_tiers(): pending $pending_item (markers_seen=$markers_seen)");
 
+            # skip if this item has tier data, which means it was already processed
+            next if exists $self->{tier}{ $cand };
+
             # count rating bound markers when found, save current rating level for candidate
             $self->_count_markers( $pending_item, \$markers_seen );
 
-            # move pending item to current set
+            # add pending item to current set
             $cur_set->insert( $pending_item );
+
+            # create KR2 Tier data for this item, which also marks it as processed
             my $kr2_rating = $self->_c2l_int( $pending_item );
             my $kr2_net_support = $self->_net_support( $pending_item );
             $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $pending_item => "
