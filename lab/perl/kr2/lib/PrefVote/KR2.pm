@@ -15,7 +15,7 @@ package PrefVote::KR2;
 use utf8;
 use autodie;
 use feature qw(state);
-use if $] < 5.040, 'experimental', qw(boolean);  # boolean is experimental starting 5.36, ending 5.40
+no if $] < 5.040, 'warnings', qw(experimental::builtin);  # boolean is experimental starting 5.36, ending 5.40
 use builtin qw(true false);
 use Carp qw(confess);
 use Data::Dumper;
