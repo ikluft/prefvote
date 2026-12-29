@@ -479,7 +479,7 @@ Core:
     5: FACTIOUS
   name: KR2 Test Suite 0002
   seats: 2
-  timestamp: Fri May  8 14:40:42 2026
+  timestamp: Mon Dec 28 22:53:27 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -1493,6 +1493,13 @@ KR2:
     _neutral: 6
     _oppose2: 7
     _support2: 8
+  choice_to_level:
+    ABNORMAL: oppose1
+    BORING: support2
+    CHAOTIC: support1
+    DYSFUNCTIONAL: oppose1
+    EVIL: support2
+    FACTIOUS: support2
   choice_to_result:
     ABNORMAL: [5, eliminated]
     BORING: [2, selected]
@@ -1502,7 +1509,7 @@ KR2:
     FACTIOUS: [3, placed]
     _neutral: [4, bound]
     _oppose2: [6, bound]
-    _support2: [2, bound]
+    _support2: [3, bound]
   choices:
     ABNORMAL: abnormal antisocial
     BORING: tedious boring
@@ -1513,6 +1520,14 @@ KR2:
     _neutral: '[rating bound _neutral]'
     _oppose2: '[rating bound _oppose2]'
     _support2: '[rating bound _support2]'
+  condorcet_ranking:
+    - [BORING, EVIL]
+    - [_support2, FACTIOUS]
+    - [CHAOTIC]
+    - [_neutral]
+    - [ABNORMAL]
+    - [DYSFUNCTIONAL]
+    - [_oppose2]
   copeland:
     ABNORMAL: -4
     BORING: 7
@@ -1761,13 +1776,35 @@ KR2:
       _oppose2:
         mov: 100
         preference: 100
+  rating_def:
+    bounds: [_support2, _neutral, _oppose2]
+    default: [equal, _neutral]
+    elimination: _neutral
+    levels: [support2, support1, oppose1, oppose2]
+  rating_tally:
+    ABNORMAL: [15, 28, 31, 26]
+    BORING: [61, 27, 12, 0]
+    CHAOTIC: [19, 34, 25, 22]
+    DYSFUNCTIONAL: [13, 27, 32, 28]
+    EVIL: [59, 30, 11, 0]
+    FACTIOUS: [50, 26, 22, 2]
   seats: 2
-  timestamp: Fri May  8 14:40:43 2026
+  tier:
+    ABNORMAL: [5, -1, -14]
+    BORING: [1, 2, 76]
+    CHAOTIC: [3, 1, 6]
+    DYSFUNCTIONAL: [6, -1, -20]
+    EVIL: [1, 2, 78]
+    FACTIOUS: [2, 2, 52]
+    _neutral: [4, 0, 0]
+    _oppose2: [7, -2, 0]
+    _support2: [2, 2, 0]
+  timestamp: Mon Dec 28 22:53:27 2026
   total_ballots: 100
   winners:
     - [EVIL]
     - [BORING]
-    - [_support2]
     - [FACTIOUS]
+    - [_support2]
     - [CHAOTIC]
     - [_neutral]

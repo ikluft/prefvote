@@ -1496,7 +1496,7 @@ Core:
     7: HOTHEAD
   name: KR2 Test Suite 0003
   seats: 1
-  timestamp: Fri May  8 14:40:44 2026
+  timestamp: Mon Dec 28 22:53:30 2026
   total_ballots: 200
 KR2:
   average_choice_rank:
@@ -2749,6 +2749,7 @@ KR2:
     FACTIOUS: 5
     GROWLER: 6
     HOTHEAD: 7
+  choice_to_level: {}
   choice_to_result:
     ABNORMAL: [2, placed]
     BORING: [7, placed]
@@ -2767,6 +2768,14 @@ KR2:
     FACTIOUS: factious divisive
     GROWLER: loud angry growler
     HOTHEAD: incendiary hothead
+  condorcet_ranking:
+    - [EVIL]
+    - [ABNORMAL]
+    - [GROWLER]
+    - [CHAOTIC]
+    - [FACTIOUS, DYSFUNCTIONAL]
+    - [BORING]
+    - [HOTHEAD]
   copeland:
     ABNORMAL: 5
     BORING: -5
@@ -2966,8 +2975,30 @@ KR2:
       GROWLER:
         mov: -184
         preference: 8
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [200]
+    BORING: [200]
+    CHAOTIC: [200]
+    DYSFUNCTIONAL: [200]
+    EVIL: [200]
+    FACTIOUS: [200]
+    GROWLER: [200]
+    HOTHEAD: [200]
   seats: 1
-  timestamp: Fri May  8 14:40:47 2026
+  tier:
+    ABNORMAL: [2, 0, 0]
+    BORING: [6, 0, 0]
+    CHAOTIC: [4, 0, 0]
+    DYSFUNCTIONAL: [5, 0, 0]
+    EVIL: [1, 0, 0]
+    FACTIOUS: [5, 0, 0]
+    GROWLER: [3, 0, 0]
+    HOTHEAD: [7, 0, 0]
+  timestamp: Mon Dec 28 22:53:34 2026
   total_ballots: 200
   winners:
     - [EVIL]
@@ -4300,22 +4331,22 @@ RankedPairs:
     - cand: [CHAOTIC, HOTHEAD]
     - cand: [EVIL, DYSFUNCTIONAL]
     - cand: [EVIL, FACTIOUS]
-    - cand: [ABNORMAL, CHAOTIC]
     - cand: [EVIL, BORING]
+    - cand: [ABNORMAL, CHAOTIC]
     - cand: [EVIL, CHAOTIC]
     - cand: [ABNORMAL, FACTIOUS]
     - cand: [BORING, HOTHEAD]
-    - cand: [GROWLER, BORING]
     - cand: [ABNORMAL, BORING]
+    - cand: [GROWLER, BORING]
     - cand: [GROWLER, CHAOTIC]
     - cand: [GROWLER, DYSFUNCTIONAL]
     - cand: [FACTIOUS, HOTHEAD]
     - cand: [CHAOTIC, DYSFUNCTIONAL]
     - cand: [DYSFUNCTIONAL, HOTHEAD]
-    - cand: [GROWLER, FACTIOUS]
     - cand: [EVIL, ABNORMAL]
-    - cand: [CHAOTIC, BORING]
+    - cand: [GROWLER, FACTIOUS]
     - cand: [EVIL, GROWLER]
+    - cand: [CHAOTIC, BORING]
     - cand: [ABNORMAL, GROWLER]
     - cand: [FACTIOUS, BORING]
     - cand: [CHAOTIC, FACTIOUS]
@@ -4527,7 +4558,7 @@ RankedPairs:
         mov: -184
         preference: 8
   seats: 1
-  timestamp: Fri May  8 14:40:46 2026
+  timestamp: Mon Dec 28 22:53:33 2026
   total_ballots: 200
   winners:
     - [EVIL]
@@ -6082,7 +6113,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 1
-  timestamp: Fri May  8 14:40:45 2026
+  timestamp: Mon Dec 28 22:53:31 2026
   total_ballots: 200
   winners:
     - [EVIL]
@@ -8225,7 +8256,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 1
-  timestamp: Fri May  8 14:40:46 2026
+  timestamp: Mon Dec 28 22:53:32 2026
   total_ballots: 200
   winners:
     - [EVIL]

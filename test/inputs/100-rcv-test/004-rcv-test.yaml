@@ -2346,7 +2346,7 @@ Core:
     5: FACTIOUS
   name: Test Vote 004
   seats: 1
-  timestamp: Fri May  1 00:50:26 2026
+  timestamp: Mon Dec 28 22:52:44 2026
   total_ballots: 250
 KR2:
   average_choice_rank:
@@ -4408,6 +4408,7 @@ KR2:
     DYSFUNCTIONAL: 3
     EVIL: 4
     FACTIOUS: 5
+  choice_to_level: {}
   choice_to_result:
     ABNORMAL: [5, placed]
     BORING: [6, placed]
@@ -4422,6 +4423,13 @@ KR2:
     DYSFUNCTIONAL: dysfunctional incompetent
     EVIL: evil villain
     FACTIOUS: factious/divisive
+  condorcet_ranking:
+    - [FACTIOUS]
+    - [EVIL]
+    - [CHAOTIC]
+    - [DYSFUNCTIONAL]
+    - [ABNORMAL]
+    - [BORING]
   copeland:
     ABNORMAL: -3
     BORING: -5
@@ -4537,8 +4545,26 @@ KR2:
       EVIL:
         mov: 8
         preference: 118
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [250]
+    BORING: [250]
+    CHAOTIC: [250]
+    DYSFUNCTIONAL: [250]
+    EVIL: [250]
+    FACTIOUS: [250]
   seats: 1
-  timestamp: Fri May  1 00:50:30 2026
+  tier:
+    ABNORMAL: [5, 0, 0]
+    BORING: [6, 0, 0]
+    CHAOTIC: [3, 0, 0]
+    DYSFUNCTIONAL: [4, 0, 0]
+    EVIL: [2, 0, 0]
+    FACTIOUS: [1, 0, 0]
+  timestamp: Mon Dec 28 22:52:47 2026
   total_ballots: 250
   winners:
     - [FACTIOUS]
@@ -6780,7 +6806,7 @@ RankedPairs:
         mov: 8
         preference: 118
   seats: 1
-  timestamp: Fri May  1 00:50:29 2026
+  timestamp: Mon Dec 28 22:52:46 2026
   total_ballots: 250
   winners:
     - [FACTIOUS]
@@ -9043,7 +9069,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 1
-  timestamp: Fri May  1 00:50:27 2026
+  timestamp: Mon Dec 28 22:52:45 2026
   total_ballots: 250
   winners:
     - [FACTIOUS]
@@ -11534,7 +11560,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 1
-  timestamp: Fri May  1 00:50:28 2026
+  timestamp: Mon Dec 28 22:52:45 2026
   total_ballots: 250
   winners:
     - [FACTIOUS]

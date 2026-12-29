@@ -479,7 +479,7 @@ Core:
     5: FACTIOUS
   name: KR2 Test Suite 0002
   seats: 2
-  timestamp: Fri May  8 14:40:37 2026
+  timestamp: Mon Dec 28 22:53:20 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -823,6 +823,7 @@ KR2:
     DYSFUNCTIONAL: 3
     EVIL: 4
     FACTIOUS: 5
+  choice_to_level: {}
   choice_to_result:
     ABNORMAL: [5, placed]
     BORING: [2, selected]
@@ -837,6 +838,12 @@ KR2:
     DYSFUNCTIONAL: dysfunctional incompetent
     EVIL: evil villain
     FACTIOUS: factious divisive
+  condorcet_ranking:
+    - [BORING, EVIL]
+    - [FACTIOUS]
+    - [CHAOTIC]
+    - [ABNORMAL]
+    - [DYSFUNCTIONAL]
   copeland:
     ABNORMAL: -3
     BORING: 4
@@ -952,8 +959,26 @@ KR2:
       EVIL:
         mov: -58
         preference: 21
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [100]
+    BORING: [100]
+    CHAOTIC: [100]
+    DYSFUNCTIONAL: [100]
+    EVIL: [100]
+    FACTIOUS: [100]
   seats: 2
-  timestamp: Fri May  8 14:40:39 2026
+  tier:
+    ABNORMAL: [4, 0, 0]
+    BORING: [1, 0, 0]
+    CHAOTIC: [3, 0, 0]
+    DYSFUNCTIONAL: [5, 0, 0]
+    EVIL: [1, 0, 0]
+    FACTIOUS: [2, 0, 0]
+  timestamp: Mon Dec 28 22:53:22 2026
   total_ballots: 100
   winners:
     - [EVIL]
@@ -1347,13 +1372,13 @@ RankedPairs:
     4: EVIL
     5: FACTIOUS
   majority:
-    - cand: [FACTIOUS, CHAOTIC]
     - cand: [BORING, DYSFUNCTIONAL]
+    - cand: [FACTIOUS, CHAOTIC]
     - cand: [EVIL, CHAOTIC]
     - cand: [FACTIOUS, ABNORMAL]
     - cand: [EVIL, ABNORMAL]
-    - cand: [EVIL, DYSFUNCTIONAL]
     - cand: [BORING, ABNORMAL]
+    - cand: [EVIL, DYSFUNCTIONAL]
     - cand: [EVIL, FACTIOUS]
     - cand: [FACTIOUS, DYSFUNCTIONAL]
     - cand: [BORING, CHAOTIC]
@@ -1475,7 +1500,7 @@ RankedPairs:
         mov: -58
         preference: 21
   seats: 2
-  timestamp: Fri May  8 14:40:38 2026
+  timestamp: Mon Dec 28 22:53:22 2026
   total_ballots: 100
   winners:
     - [EVIL]
@@ -2028,7 +2053,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 2
-  timestamp: Fri May  8 14:40:37 2026
+  timestamp: Mon Dec 28 22:53:20 2026
   total_ballots: 100
   winners:
     - [BORING]
@@ -2788,7 +2813,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 2
-  timestamp: Fri May  8 14:40:38 2026
+  timestamp: Mon Dec 28 22:53:21 2026
   total_ballots: 100
   winners:
     - [EVIL]

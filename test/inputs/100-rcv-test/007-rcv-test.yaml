@@ -82,7 +82,7 @@ Core:
     2: CHAOTIC
   name: Test Vote 007 (IIA)
   seats: 1
-  timestamp: Tue Nov 24 20:46:33 2026
+  timestamp: Mon Dec 28 22:52:57 2026
   total_ballots: 20
 KR2:
   average_choice_rank:
@@ -122,6 +122,7 @@ KR2:
     ABNORMAL: 0
     BORING: 1
     CHAOTIC: 2
+  choice_to_level: {}
   choice_to_result:
     ABNORMAL: [3, placed]
     BORING: [2, placed]
@@ -130,6 +131,8 @@ KR2:
     ABNORMAL: abnormal and antisocial
     BORING: boring as anything
     CHAOTIC: chaotic unpredictable
+  condorcet_ranking:
+    - [BORING, ABNORMAL, CHAOTIC]
   copeland:
     ABNORMAL: 0
     BORING: 0
@@ -164,8 +167,20 @@ KR2:
       BORING:
         mov: -6
         preference: 7
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [20]
+    BORING: [20]
+    CHAOTIC: [20]
   seats: 1
-  timestamp: Tue Nov 24 20:46:35 2026
+  tier:
+    ABNORMAL: [1, 0, 0]
+    BORING: [1, 0, 0]
+    CHAOTIC: [1, 0, 0]
+  timestamp: Mon Dec 28 22:52:59 2026
   total_ballots: 20
   winners:
     - [CHAOTIC]
@@ -257,7 +272,7 @@ RankedPairs:
         mov: -6
         preference: 7
   seats: 1
-  timestamp: Tue Nov 24 20:46:35 2026
+  timestamp: Mon Dec 28 22:52:59 2026
   total_ballots: 20
   winners:
     - [CHAOTIC]
@@ -384,7 +399,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 1
-  timestamp: Tue Nov 24 20:46:33 2026
+  timestamp: Mon Dec 28 22:52:57 2026
   total_ballots: 20
   winners:
     - [BORING]
@@ -514,7 +529,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 1
-  timestamp: Tue Nov 24 20:46:34 2026
+  timestamp: Mon Dec 28 22:52:58 2026
   total_ballots: 20
   winners:
     - [BORING]

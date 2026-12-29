@@ -479,7 +479,7 @@ Core:
     5: FACTIOUS
   name: KR2 Test Suite 0002
   seats: 2
-  timestamp: Fri May  8 14:40:43 2026
+  timestamp: Mon Dec 28 22:53:28 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -1731,6 +1731,13 @@ KR2:
     _oppose2: 7
     _support1: 8
     _support2: 9
+  choice_to_level:
+    ABNORMAL: neutral
+    BORING: support2
+    CHAOTIC: neutral
+    DYSFUNCTIONAL: neutral
+    EVIL: support2
+    FACTIOUS: support2
   choice_to_result:
     ABNORMAL: [5, placed]
     BORING: [2, selected]
@@ -1741,7 +1748,7 @@ KR2:
     _oppose1: [6, bound]
     _oppose2: [6, bound]
     _support1: [3, bound]
-    _support2: [2, bound]
+    _support2: [3, bound]
   choices:
     ABNORMAL: abnormal antisocial
     BORING: tedious boring
@@ -1753,6 +1760,14 @@ KR2:
     _oppose2: '[rating bound _oppose2]'
     _support1: '[rating bound _support1]'
     _support2: '[rating bound _support2]'
+  condorcet_ranking:
+    - [EVIL, BORING]
+    - [FACTIOUS, _support2]
+    - [_support1]
+    - [CHAOTIC]
+    - [ABNORMAL]
+    - [_oppose1, DYSFUNCTIONAL]
+    - [_oppose2]
   copeland:
     ABNORMAL: -3
     BORING: 8
@@ -2053,14 +2068,37 @@ KR2:
       _support1:
         mov: 100
         preference: 100
+  rating_def:
+    bounds: [_support2, _support1, _oppose1, _oppose2]
+    default: [above, _oppose1]
+    elimination: _oppose1
+    levels: [support2, support1, neutral, oppose1, oppose2]
+  rating_tally:
+    ABNORMAL: [15, 17, 21, 21, 26]
+    BORING: [61, 21, 13, 5, 0]
+    CHAOTIC: [19, 26, 19, 14, 22]
+    DYSFUNCTIONAL: [13, 11, 26, 22, 28]
+    EVIL: [59, 23, 13, 5, 0]
+    FACTIOUS: [50, 18, 19, 11, 2]
   seats: 2
-  timestamp: Fri May  8 14:40:44 2026
+  tier:
+    ABNORMAL: [5, 0, -15]
+    BORING: [1, 2, 77]
+    CHAOTIC: [4, 0, 9]
+    DYSFUNCTIONAL: [6, 0, -26]
+    EVIL: [1, 2, 77]
+    FACTIOUS: [2, 2, 55]
+    _oppose1: [6, -1, 0]
+    _oppose2: [7, -2, 0]
+    _support1: [3, 1, 0]
+    _support2: [2, 2, 0]
+  timestamp: Mon Dec 28 22:53:29 2026
   total_ballots: 100
   winners:
     - [EVIL]
     - [BORING]
-    - [_support2]
     - [FACTIOUS]
+    - [_support2]
     - [_support1]
     - [CHAOTIC]
     - [ABNORMAL]

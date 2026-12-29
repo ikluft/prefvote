@@ -583,7 +583,7 @@ Core:
     5: FACTIOUS
   name: Test Vote 001
   seats: 1
-  timestamp: Fri May  1 00:47:42 2026
+  timestamp: Mon Dec 28 22:52:32 2026
   total_ballots: 50
 KR2:
   average_choice_rank:
@@ -1082,6 +1082,7 @@ KR2:
     DYSFUNCTIONAL: 3
     EVIL: 4
     FACTIOUS: 5
+  choice_to_level: {}
   choice_to_result:
     ABNORMAL: [3, placed]
     BORING: [6, placed]
@@ -1096,6 +1097,10 @@ KR2:
     DYSFUNCTIONAL: dysfunctional incompetent
     EVIL: evil villain
     FACTIOUS: factious/divisive
+  condorcet_ranking:
+    - [FACTIOUS]
+    - [EVIL]
+    - [ABNORMAL, DYSFUNCTIONAL, BORING, CHAOTIC]
   copeland:
     ABNORMAL: -1
     BORING: -3
@@ -1211,8 +1216,26 @@ KR2:
       EVIL:
         mov: 14
         preference: 31
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [50]
+    BORING: [50]
+    CHAOTIC: [50]
+    DYSFUNCTIONAL: [50]
+    EVIL: [50]
+    FACTIOUS: [50]
   seats: 1
-  timestamp: Fri May  1 00:47:44 2026
+  tier:
+    ABNORMAL: [3, 0, 0]
+    BORING: [3, 0, 0]
+    CHAOTIC: [3, 0, 0]
+    DYSFUNCTIONAL: [3, 0, 0]
+    EVIL: [2, 0, 0]
+    FACTIOUS: [1, 0, 0]
+  timestamp: Mon Dec 28 22:52:35 2026
   total_ballots: 50
   winners:
     - [FACTIOUS]
@@ -1766,9 +1789,9 @@ RankedPairs:
     - cand: [EVIL, BORING]
     - cand: [FACTIOUS, ABNORMAL]
     - cand: [FACTIOUS, EVIL]
+    - cand: [EVIL, ABNORMAL]
     - cand: [EVIL, DYSFUNCTIONAL]
     - cand: [FACTIOUS, DYSFUNCTIONAL]
-    - cand: [EVIL, ABNORMAL]
     - cand: [EVIL, CHAOTIC]
     - cand: [ABNORMAL, DYSFUNCTIONAL]
     - cand: [CHAOTIC, ABNORMAL]
@@ -1889,7 +1912,7 @@ RankedPairs:
         mov: 14
         preference: 31
   seats: 1
-  timestamp: Fri May  1 00:47:44 2026
+  timestamp: Mon Dec 28 22:52:34 2026
   total_ballots: 50
   winners:
     - [FACTIOUS]
@@ -2589,7 +2612,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 1
-  timestamp: Fri May  1 00:47:43 2026
+  timestamp: Mon Dec 28 22:52:33 2026
   total_ballots: 50
   winners:
     - [FACTIOUS]
@@ -3516,7 +3539,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 1
-  timestamp: Fri May  1 00:47:43 2026
+  timestamp: Mon Dec 28 22:52:34 2026
   total_ballots: 50
   winners:
     - [FACTIOUS]

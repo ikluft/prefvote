@@ -1496,7 +1496,7 @@ Core:
     7: HOTHEAD
   name: KR2 Test Suite 0003
   seats: 1
-  timestamp: Fri May  8 14:40:49 2026
+  timestamp: Mon Dec 28 22:53:37 2026
   total_ballots: 200
 KR2:
   average_choice_rank:
@@ -3558,6 +3558,15 @@ KR2:
     HOTHEAD: 7
     _oppose: 8
     _support: 9
+  choice_to_level:
+    ABNORMAL: support
+    BORING: neutral
+    CHAOTIC: neutral
+    DYSFUNCTIONAL: neutral
+    EVIL: support
+    FACTIOUS: neutral
+    GROWLER: neutral
+    HOTHEAD: oppose
   choice_to_result:
     ABNORMAL: [2, placed]
     BORING: [7, placed]
@@ -3580,6 +3589,16 @@ KR2:
     HOTHEAD: incendiary hothead
     _oppose: '[rating bound _oppose]'
     _support: '[rating bound _support]'
+  condorcet_ranking:
+    - [EVIL]
+    - [ABNORMAL]
+    - [_support]
+    - [GROWLER]
+    - [CHAOTIC]
+    - [DYSFUNCTIONAL, FACTIOUS]
+    - [BORING]
+    - [_oppose]
+    - [HOTHEAD]
   copeland:
     ABNORMAL: 7
     BORING: -5
@@ -3886,8 +3905,33 @@ KR2:
       _oppose:
         mov: 200
         preference: 200
+  rating_def:
+    bounds: [_support, _oppose]
+    default: [above, _oppose]
+    elimination: _oppose
+    levels: [support, neutral, oppose]
+  rating_tally:
+    ABNORMAL: [115, 84, 1]
+    BORING: [37, 106, 57]
+    CHAOTIC: [61, 111, 28]
+    DYSFUNCTIONAL: [47, 109, 44]
+    EVIL: [123, 77, 0]
+    FACTIOUS: [52, 110, 38]
+    GROWLER: [88, 107, 5]
+    HOTHEAD: [10, 78, 112]
   seats: 1
-  timestamp: Fri May  8 14:40:50 2026
+  tier:
+    ABNORMAL: [2, 1, 114]
+    BORING: [7, 0, -20]
+    CHAOTIC: [5, 0, 33]
+    DYSFUNCTIONAL: [6, 0, 3]
+    EVIL: [1, 1, 123]
+    FACTIOUS: [6, 0, 14]
+    GROWLER: [4, 0, 83]
+    HOTHEAD: [9, -1, -102]
+    _oppose: [8, -1, 0]
+    _support: [3, 1, 0]
+  timestamp: Mon Dec 28 22:53:38 2026
   total_ballots: 200
   winners:
     - [EVIL]

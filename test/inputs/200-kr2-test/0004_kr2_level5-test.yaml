@@ -556,7 +556,7 @@ Core:
     5: FACTIOUS
   name: KR2 Test Suite 0004
   seats: 1
-  timestamp: Fri May  8 14:41:00 2026
+  timestamp: Mon Dec 28 22:53:08 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -1718,6 +1718,13 @@ KR2:
     _oppose2: 7
     _support1: 8
     _support2: 9
+  choice_to_level:
+    ABNORMAL: support1
+    BORING: neutral
+    CHAOTIC: support1
+    DYSFUNCTIONAL: oppose1
+    EVIL: neutral
+    FACTIOUS: neutral
   choice_to_result:
     ABNORMAL: [2, placed]
     BORING: [4, placed]
@@ -1740,6 +1747,16 @@ KR2:
     _oppose2: '[rating bound _oppose2]'
     _support1: '[rating bound _support1]'
     _support2: '[rating bound _support2]'
+  condorcet_ranking:
+    - [_support2]
+    - [CHAOTIC]
+    - [ABNORMAL]
+    - [_support1]
+    - [EVIL]
+    - [BORING]
+    - [_oppose1, FACTIOUS]
+    - [DYSFUNCTIONAL]
+    - [_oppose2]
   copeland:
     ABNORMAL: 5
     BORING: -1
@@ -2043,8 +2060,31 @@ KR2:
       _support1:
         mov: 100
         preference: 100
+  rating_def:
+    bounds: [_support2, _support1, _oppose1, _oppose2]
+    default: [above, _oppose1]
+    elimination: _oppose1
+    levels: [support2, support1, neutral, oppose1, oppose2]
+  rating_tally:
+    ABNORMAL: [34, 25, 17, 15, 9]
+    BORING: [27, 13, 23, 19, 18]
+    CHAOTIC: [40, 35, 15, 7, 3]
+    DYSFUNCTIONAL: [8, 12, 19, 20, 41]
+    EVIL: [23, 21, 25, 13, 18]
+    FACTIOUS: [13, 16, 21, 19, 31]
   seats: 1
-  timestamp: Fri May  8 14:41:01 2026
+  tier:
+    ABNORMAL: [3, 1, 35]
+    BORING: [6, 0, 3]
+    CHAOTIC: [2, 1, 65]
+    DYSFUNCTIONAL: [8, -1, -41]
+    EVIL: [5, 0, 13]
+    FACTIOUS: [7, 0, -21]
+    _oppose1: [7, -1, 0]
+    _oppose2: [9, -2, 0]
+    _support1: [4, 1, 0]
+    _support2: [1, 2, 0]
+  timestamp: Mon Dec 28 22:53:09 2026
   total_ballots: 100
   winners:
     - [_support2]

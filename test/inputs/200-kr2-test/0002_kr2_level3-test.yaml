@@ -479,7 +479,7 @@ Core:
     5: FACTIOUS
   name: KR2 Test Suite 0002
   seats: 2
-  timestamp: Fri May  8 14:40:41 2026
+  timestamp: Mon Dec 28 22:53:25 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -1290,15 +1290,22 @@ KR2:
     FACTIOUS: 5
     _oppose: 6
     _support: 7
+  choice_to_level:
+    ABNORMAL: neutral
+    BORING: support
+    CHAOTIC: neutral
+    DYSFUNCTIONAL: neutral
+    EVIL: support
+    FACTIOUS: support
   choice_to_result:
     ABNORMAL: [5, placed]
-    BORING: [2, selected]
+    BORING: [1, selected]
     CHAOTIC: [4, placed]
     DYSFUNCTIONAL: [6, placed]
-    EVIL: [1, selected]
+    EVIL: [2, selected]
     FACTIOUS: [3, placed]
     _oppose: [6, bound]
-    _support: [2, bound]
+    _support: [3, bound]
   choices:
     ABNORMAL: abnormal antisocial
     BORING: tedious boring
@@ -1308,6 +1315,13 @@ KR2:
     FACTIOUS: factious divisive
     _oppose: '[rating bound _oppose]'
     _support: '[rating bound _support]'
+  condorcet_ranking:
+    - [BORING, EVIL]
+    - [FACTIOUS, _support]
+    - [CHAOTIC]
+    - [ABNORMAL]
+    - [DYSFUNCTIONAL]
+    - [_oppose]
   copeland:
     ABNORMAL: -3
     BORING: 6
@@ -1504,14 +1518,35 @@ KR2:
       _oppose:
         mov: 100
         preference: 100
+  rating_def:
+    bounds: [_support, _oppose]
+    default: [above, _oppose]
+    elimination: _oppose
+    levels: [support, neutral, oppose]
+  rating_tally:
+    ABNORMAL: [15, 59, 26]
+    BORING: [61, 39, 0]
+    CHAOTIC: [19, 59, 22]
+    DYSFUNCTIONAL: [13, 59, 28]
+    EVIL: [59, 41, 0]
+    FACTIOUS: [50, 48, 2]
   seats: 2
-  timestamp: Fri May  8 14:40:41 2026
+  tier:
+    ABNORMAL: [4, 0, -11]
+    BORING: [1, 1, 61]
+    CHAOTIC: [3, 0, -3]
+    DYSFUNCTIONAL: [5, 0, -15]
+    EVIL: [1, 1, 59]
+    FACTIOUS: [2, 1, 48]
+    _oppose: [6, -1, 0]
+    _support: [2, 1, 0]
+  timestamp: Mon Dec 28 22:53:26 2026
   total_ballots: 100
   winners:
-    - [EVIL]
     - [BORING]
-    - [_support]
+    - [EVIL]
     - [FACTIOUS]
+    - [_support]
     - [CHAOTIC]
     - [ABNORMAL]
     - [DYSFUNCTIONAL]

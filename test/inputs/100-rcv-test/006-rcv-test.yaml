@@ -1039,7 +1039,7 @@ Core:
     5: FACTIOUS
   name: Test Vote 006
   seats: 2
-  timestamp: Fri May  1 00:50:35 2026
+  timestamp: Mon Dec 28 22:52:53 2026
   total_ballots: 100
 KR2:
   average_choice_rank:
@@ -1944,8 +1944,9 @@ KR2:
     DYSFUNCTIONAL: 3
     EVIL: 4
     FACTIOUS: 5
+  choice_to_level: {}
   choice_to_result:
-    ABNORMAL: [4, placed]
+    ABNORMAL: [3, placed]
     BORING: [2, selected]
     CHAOTIC: [6, placed]
     DYSFUNCTIONAL: [1, selected]
@@ -1958,6 +1959,10 @@ KR2:
     DYSFUNCTIONAL: dysfunctional incompetent
     EVIL: evil villain
     FACTIOUS: factious/divisive
+  condorcet_ranking:
+    - [DYSFUNCTIONAL]
+    - [BORING, FACTIOUS, EVIL, ABNORMAL]
+    - [CHAOTIC]
   copeland:
     ABNORMAL: -1
     BORING: 1
@@ -2073,14 +2078,31 @@ KR2:
       EVIL:
         mov: 13
         preference: 51
+  rating_def:
+    bounds: []
+    default: [end]
+    levels: [all]
+  rating_tally:
+    ABNORMAL: [100]
+    BORING: [100]
+    CHAOTIC: [100]
+    DYSFUNCTIONAL: [100]
+    EVIL: [100]
+    FACTIOUS: [100]
   seats: 2
-  timestamp: Fri May  1 00:50:38 2026
+  tier:
+    ABNORMAL: [2, 0, 0]
+    BORING: [2, 0, 0]
+    CHAOTIC: [3, 0, 0]
+    DYSFUNCTIONAL: [1, 0, 0]
+    EVIL: [2, 0, 0]
+    FACTIOUS: [2, 0, 0]
+  timestamp: Mon Dec 28 22:52:56 2026
   total_ballots: 100
   winners:
     - [DYSFUNCTIONAL]
     - [BORING]
-    - [FACTIOUS]
-    - [ABNORMAL]
+    - [FACTIOUS, ABNORMAL]
     - [EVIL]
     - [CHAOTIC]
 RankedPairs:
@@ -3157,7 +3179,7 @@ RankedPairs:
         mov: 13
         preference: 51
   seats: 2
-  timestamp: Fri May  1 00:50:37 2026
+  timestamp: Mon Dec 28 22:52:55 2026
   total_ballots: 100
   winners:
     - [DYSFUNCTIONAL]
@@ -4265,7 +4287,7 @@ STV:
       tally: {}
       votes_used: 0
   seats: 2
-  timestamp: Fri May  1 00:50:36 2026
+  timestamp: Mon Dec 28 22:52:53 2026
   total_ballots: 100
   winners:
     - [DYSFUNCTIONAL]
@@ -5598,7 +5620,7 @@ Schulze:
       pair: {}
       win_flag: {}
   seats: 2
-  timestamp: Fri May  1 00:50:37 2026
+  timestamp: Mon Dec 28 22:52:54 2026
   total_ballots: 100
   winners:
     - [DYSFUNCTIONAL]
