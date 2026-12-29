@@ -79,17 +79,25 @@ sub add_result_cols
 {
     my ( $class, $result_data, $cand ) = @_;
 
-    # in KR2 Level 1 (all results in one group, no ratings), do not add a rating column
     if ( int($result_data->{levels}) == 1 ) {
         return ();  # empty list adds no data to results
     }
 
     # with no parameter, return heading string
     if ( not defined $cand ) {
-        return ( "Condorcet Set", "Rating", "Net Support" );
+        if ( int($result_data->{levels}) == 1 ) {
+            # in KR2 Level 1 (all results in one group, no ratings), add only Condorcet Set column
+            return ( "Condorcet Set" );
+        } else {
+            return ( "Condorcet Set", "Rating", "Net Support" );
+        }
     }
 
     # return rating level for requested candidate/choice
+    if ( int($result_data->{levels}) == 1 ) {
+        # in KR2 Level 1 (all results in one group, no ratings), add only Condorcet Set column
+        return ( $result_data->{tier}{$cand}[0] );
+    }
     return ( $result_data->{tier}{$cand}[0], $result_data->{choice_to_level}{$cand}, $result_data->{tier}{$cand}[2] );
 }
 
