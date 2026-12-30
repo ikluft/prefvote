@@ -85,7 +85,7 @@ Readonly::Hash my %rating_def => (
 
 # rating reference order hash used in comparison/sorting for ties involving level names and rating bound markers
 # The numbers are arbitary but set the correct relative order for known rating bound marker names.
-Readonly::Hash my %rating_ref_order => (
+Readonly::Hash my %rating_order => (
     "support2" => +2,
     "support1" => +1,
     "support"  => +1,
@@ -505,6 +505,27 @@ sub _count_markers
     return;
 }
 
+# get rating level name from number
+sub _rating_num2level
+{
+    my ( $self, $num ) = @_;
+
+    # find matching level name for the number from %rating_order
+    foreach my $level ( @{ $self->{rating_def}{levels}} ) {
+        if ( $num == $rating_order{ $level }) {
+            return $level;
+        }
+    }
+
+    # backup plan: use "neutral" for 0
+    if ( $num == 0 ) {
+        return "neutral";
+    }
+
+    # otherwise nothing
+    return;
+}
+
 # get integer index from rating level name, for KR2 Tier computation
 sub _c2l_int
 {
@@ -512,16 +533,16 @@ sub _c2l_int
 
     # short circuit computation for Level 1: only one level so all ratings are neutral
     if ( $self->levels() == 1 ) {
-        return $rating_ref_order{neutral};
+        return $rating_order{neutral};
     }
 
     # rating bound markers are fixed at their own rating level
     if ( substr( $cand, 0, 1 ) eq "_" ) {
-        if ( not exists $rating_ref_order{ $cand }) {
-            # throw exception for internal data integrity violation if a marker was not listed in %rating_ref_order
+        if ( not exists $rating_order{ $cand }) {
+            # throw exception for internal data integrity violation if a marker was not listed in %rating_order
             PrefVote::Core::Exception->throw( description => "_c2l_int($cand): not a valid marker" );
         }
-        return $rating_ref_order{ $cand };
+        return $rating_order{ $cand };
     }
 
     # choice_to_level lookup
@@ -531,8 +552,8 @@ sub _c2l_int
     }
     my $level = $self->c2l_get( $cand );
 
-    # find level number via %rating_ref_order
-    return $rating_ref_order{ $level };
+    # find level number via %rating_order
+    return $rating_order{ $level };
 }
 
 # get net support for a candidate based on ratings tally from ballots, for KR2 Tier computation
@@ -565,6 +586,51 @@ sub _net_support
     return $net_support;
 }
 
+# data integrity check: verify all choices have KR2 Tier data
+sub _verify_kr2_tiers
+{
+    my $self = shift;
+
+    # verify all candidates have KR2 tier data
+    foreach my $check_cand ( sort $self->choices_keys()) {
+        if ( not exists $self->{tier}{ $check_cand }) {
+            # throw exception for internal data integrity violation if tier data is missing
+            $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
+            $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
+            $self->debug_print(__PACKAGE__." choice_to_level: " . Dumper( $self->{choice_to_level}));
+            PrefVote::Core::Exception->throw( description => "compute_kr2_tiers(): $check_cand tier data missing" );
+        }
+        if ( not defined ( $self->{tier}{ $check_cand }[0] )) {
+            # throw exception for internal data integrity violation if KR2 tier set is missing
+            $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
+            $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
+            $self->debug_print(__PACKAGE__." choice_to_level: " . Dumper( $self->{choice_to_level}));
+            PrefVote::Core::Exception->throw( description => "compute_kr2_tiers(): $check_cand KR2 tier set missing" );
+        }
+
+        # KR2 rating and net support are only available in KR2 Levels 2-5
+        if ( $self->levels() > 1 ) {
+            if ( not defined ( $self->{tier}{ $check_cand }[1] )) {
+                # throw exception for internal data integrity violation if KR2 rating is missing
+                $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
+                $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
+                $self->debug_print(__PACKAGE__." choice_to_level: " . Dumper( $self->{choice_to_level}));
+                PrefVote::Core::Exception->throw( description =>
+                    "compute_kr2_tiers(): $check_cand KR2 rating missing" );
+            }
+            if ( not defined ( $self->{tier}{ $check_cand }[2] )) {
+                # throw exception for internal data integrity violation if KR2 net support is missing
+                $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
+                $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
+                $self->debug_print(__PACKAGE__." choice_to_level: " . Dumper( $self->{choice_to_level}));
+                PrefVote::Core::Exception->throw( description =>
+                    "compute_kr2_tiers(): $check_cand KR2 net support missing" );
+            }
+        }
+    }
+    return;
+}
+
 # compute KR2 Tiers of each candidate
 # KR2 Tier consists of a tuple with Condorcet ranking set, KR2 rank level and net support
 # - Condorcet ranking sets group results by Smith Set Ranking. (This ensures Condorcet compliance.)
@@ -580,14 +646,14 @@ sub compute_kr2_tiers
     # start with list of candidates ordered by Copeland Score (wins-losses) as initial Condorcet ordering
     my @cand_order = sort { $self->cand_copeland_score($b) <=> $self->cand_copeland_score($a) } $self->choices_keys();
 
-    # reset count of rating boundary markers and candidate rank level in results
-    my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
-
     # construct condorcet sets of successive groupings that have wins against each other
     # for a Condorcet Winner, it will make a set with that member only, then proceed to check remaining choices again
     my $set_num = 1;  # count of current sequential set number
     foreach my $cand ( @cand_order ) {
         $self->debug_print(__PACKAGE__." compute_kr2_tiers(): process $cand");
+
+        # skip if this item has tier data, which means it was already processed
+        next if exists $self->{tier}{ $cand };
 
         # start a new set and populate it with any candidates that have wins over the current set
         my $cur_set = Set::Tiny->new();
@@ -596,25 +662,19 @@ sub compute_kr2_tiers
         # for candidates on pending list, add any candidates with wins or ties against them to the pending list
         # continue building the current set while pending list is nonempty
         while ( my $pending_item = shift @pending ) {
-            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): pending $pending_item (markers_seen=$markers_seen)");
+            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): pending $pending_item");
 
             # skip if this item has tier data, which means it was already processed
-            next if exists $self->{tier}{ $cand };
-
-            # count rating bound markers when found, save current rating level for candidate
-            $self->_count_markers( $pending_item, \$markers_seen );
+            next if exists $self->{tier}{ $pending_item };
 
             # add pending item to current set
             $cur_set->insert( $pending_item );
 
             # create KR2 Tier data for this item, which also marks it as processed
-            my $kr2_rating = $self->_c2l_int( $pending_item );
-            my $kr2_net_support = $self->_net_support( $pending_item );
-            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $pending_item => "
-                . "[$set_num,$kr2_rating,$kr2_net_support]");
-            $self->{tier}{ $pending_item } = [ $set_num, $kr2_rating, $kr2_net_support ];
+            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $pending_item => [$set_num]");
+            $self->{tier}{ $pending_item } = [ $set_num ];
 
-            # add any candidates with wins against the pending item to the pending list
+            # add any candidates with wins against the pending item to the pending processing list
             foreach my $opponent ( @cand_order ) {
                 next if $opponent eq $pending_item;         # don't compare against itself
                 next if exists $self->{tier}{ $opponent };  # only check candidates which do not have tier data yet
@@ -625,36 +685,66 @@ sub compute_kr2_tiers
         }
 
         # save set and increment set number
+        next if $cur_set->is_empty();
         push @{ $self->{condorcet_ranking}}, $cur_set;
         $set_num++;
     }
 
-    # verify all candidates have KR2 tier data
-    foreach my $check_cand ( sort $self->choices_keys()) {
-        if ( not exists $self->{tier}{ $check_cand }) {
-            # throw exception for internal data integrity violation if tier data is missing
-            PrefVote::Core::Exception->throw( description =>
-                "compute_kr2_tiers(): $check_cand tier data missing - " . Dumper( $self->{tier}));
-        }
-        if ( not defined ( $self->{tier}{ $check_cand }[0] // undef )) {
-            # throw exception for internal data integrity violation if KR2 tier set is missing
-            PrefVote::Core::Exception->throw( description =>
-                "compute_kr2_tiers(): $check_cand KR2 tier set missing - " . Dumper( $self->{tier}));
-        }
-        # KR2 rating and net support are only available in KR2 Levels 2-5
-        if ( $self->levels() > 1 ) {
-            if ( not defined ( $self->{tier}{ $check_cand }[1] // undef )) {
-                # throw exception for internal data integrity violation if KR2 rating is missing
-                PrefVote::Core::Exception->throw( description =>
-                    "compute_kr2_tiers(): $check_cand KR2 rating missing - " . Dumper( $self->{tier}));
+    # count of rating boundary markers and candidate rank level in results
+    my $markers_seen = 0;  # count levels by markers seen, use as index to levels/bounds
+
+    # append rating and net support data in KR2 Tiers
+    # this step is done separately because condorcet_set is a prerequisite
+    # any rating bound markers found in a set are used for rating levels for each member of the set
+    #   if no rating marker is in the set, the members get the level of the previous marker seen
+    #   if one rating marker is in the set, members get that level
+    #   if more than one rating marker is in the set, members get the rating closest to average in %rating_order
+    #   markers themselves are always set to their fixed rating level and number from %rating_order
+    # loop through condorcet_ranking sets as lists, moving any marker(s) to front/back
+    foreach my $condorcet_set ( @{ $self->{condorcet_ranking}} ) {
+        $self->debug_print(__PACKAGE__." compute_kr2_tiers(): "
+            . "condorcet_set=" . join( '/', sort $condorcet_set->members()) . " "
+            . "markers_seen=$markers_seen"
+        );
+
+        # scan each condorcet_set as a list, separate members from rating boundary markers
+        my ( @members, %markers );
+        foreach my $item ( $condorcet_set->members()) {
+            if ( substr( $item, 0, 1 ) eq "_" ) {
+                $markers{ $item } = 1;
+            } else {
+                push @members, $item;
             }
-            if ( not defined ( $self->{tier}{ $check_cand }[2] // undef )) {
-                # throw exception for internal data integrity violation if KR2 net support is missing
-                PrefVote::Core::Exception->throw( description =>
-                    "compute_kr2_tiers(): $check_cand KR2 net support missing - " . Dumper( $self->{tier}));
+        }
+
+        # determine rating level for members of this set
+        my $member_level;
+        if ( scalar keys %markers ) {
+            # all markers found each get their fixed rating level
+            my $marker_sum = 0;
+            foreach my $marker ( sort { $rating_order{$b} <=> $rating_order{$a} } keys %markers ) {
+                $self->_count_markers( $marker, \$markers_seen );
+                push @{ $self->{tier}{ $marker }}, $rating_order{ $marker }, 0;
+                $marker_sum += $rating_order{ $marker };
             }
+            my $member_level_int = int( $marker_sum / ( scalar keys %markers ) + 0.5 );  # index of nearest level
+            $member_level = $self->_rating_num2level( $member_level_int );
+        } else {
+            $member_level = $self->{rating_def}{levels}[$markers_seen];
+        }
+
+        # set members to the computed level
+        foreach my $member ( @members ) {
+            $self->c2l_set( $member, $member_level );
+            my $kr2_rating = $self->_c2l_int( $member );
+            my $kr2_net_support = $self->_net_support( $member );
+            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $member => append($kr2_rating,$kr2_net_support)");
+            push @{ $self->{tier}{ $member }}, $kr2_rating, $kr2_net_support;
         }
     }
+
+    # data integrity check: verify all candidates have KR2 tier data
+    $self->_verify_kr2_tiers();
 
     $self->debug_print(__PACKAGE__." compute_kr2_tiers(): end");
     return;
@@ -681,9 +771,10 @@ sub _cmp_rating_rules
     }
 
     # p1 & p2 are both rating bound markers: sort by support2 > support/support1 > neutral > oppose/oppose1 > oppose2
-    # use %rating_ref_order to obtain arbitrary integer numbers in correct order to sort rating bound markers by name
+    # use %rating_order to obtain arbitrary integer numbers in correct order to sort rating bound markers by name
+    # note: reverse order (cand2 <=> cand1) due to use of ordinal values oppose=-1, neutral=0, support=1
     if ( substr($cand1, 0, 1) eq "_" and substr($cand2, 0, 1) eq "_" ) {
-        return $rating_ref_order{$cand1} <=> $rating_ref_order{$cand2};
+        return $rating_order{$cand2} <=> $rating_order{$cand1};
     }
 
     # tie between regular ballot item and oppose marker: oppose marker is greater
@@ -741,7 +832,7 @@ sub _cmp_kr2_tier
         return $self->{tier}{ $cand1 }[0] <=> $self->{tier}{ $cand2 }[0];
     }
 
-    # KR2 Tier index 1: KR2 rating from %rating_ref_order [descending order, reverse cmp cand1 <=> cand1]
+    # KR2 Tier index 1: KR2 rating from %rating_order [descending order, reverse cmp cand1 <=> cand1]
     if ( not exists $self->{tier}{ $cand1 }[1]) {
         # throw exception for internal data integrity violation if tier data is missing
         PrefVote::Core::Exception->throw( description => "_cmp_kr2_tier($cand1,$cand2): $cand1 rating missing" );
