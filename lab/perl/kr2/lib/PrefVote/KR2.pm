@@ -469,7 +469,7 @@ sub compute_condorcet
 }
 
 # count rating bound markers when found, save current rating level for candidate
-# called by mov_order()
+# called by compute_kr2_tiers()
 sub _count_markers
 {
     my ( $self, $cand, $markers_seen_ref ) = @_;
@@ -886,11 +886,9 @@ sub cmp_choice
     return $self->_cmp_rating_rules($cand1, $cand2);
 }
 
-# use Margin of Victory table to determine voting result order
-# candidates are sorted by two factors:
-# primary: KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support)
-# secondary: PrefVote average choice rank ACR
-sub mov_order
+# use KR2 Tiers to determine voting result order
+# candidates are sorted using three factors by cmp_choice()
+sub kr2_order
 {
     my $self = shift;
 
@@ -962,7 +960,7 @@ sub count
     $self->compute_kr2_tiers();
 
     # result ordering using KR2 Tier (Condorcet grouping set, KR2 rating, KR2 net support) & PrefVote ACR
-    $self->mov_order();
+    $self->kr2_order();
 
     # save per-candidate final results in PrefVote::Core's choice_to_result map
     $self->save_c2r( winners => $self->winners(), eliminated => $self->eliminated() );
