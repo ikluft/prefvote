@@ -21,6 +21,7 @@ use Carp qw(confess);
 use Data::Dumper;
 use Readonly;
 use Set::Tiny qw(set);
+use POSIX qw(floor);
 
 # class definitions
 use Moo;
@@ -724,10 +725,15 @@ sub compute_kr2_tiers
             my $marker_sum = 0;
             foreach my $marker ( sort { $rating_order{$b} <=> $rating_order{$a} } keys %markers ) {
                 $self->_count_markers( $marker, \$markers_seen );
+
+                # set marker to its fixed level
                 push @{ $self->{tier}{ $marker }}, $rating_order{ $marker }, 0;
+                $self->c2l_set( $marker, substr( $marker, 1 ));
+
+                # count markers seen
                 $marker_sum += $rating_order{ $marker };
             }
-            my $member_level_int = int( $marker_sum / ( scalar keys %markers ) + 0.5 );  # index of nearest level
+            my $member_level_int = floor( $marker_sum / ( scalar keys %markers ) + 0.5 );  # index of nearest level
             $member_level = $self->_rating_num2level( $member_level_int );
         } else {
             $member_level = $self->{rating_def}{levels}[$markers_seen];
@@ -902,6 +908,10 @@ sub mov_order
         if (( defined $elimination_marker ) and ( $leader eq $elimination_marker )) {
             $seen_elimination_marker = true;
         }
+        if ( $rating_order{ $self->{choice_to_level}{$leader} } <= $rating_order{oppose} ) {
+            $seen_elimination_marker = true;
+            $after_elimination_marker = true;
+        }
 
         # find any candidates tied with the current leader and add them to a set/group for this result position
         my $tie_group = set($leader);
@@ -910,6 +920,10 @@ sub mov_order
             $tie_group->insert( $tie_cand );
             if (( defined $elimination_marker ) and ( $tie_cand eq $elimination_marker )) {
                 $seen_elimination_marker = true;
+            }
+            if ( $rating_order{ $self->{choice_to_level}{$tie_cand} } <= $rating_order{oppose} ) {
+                $seen_elimination_marker = true;
+                $after_elimination_marker = true;
             }
         }
 
