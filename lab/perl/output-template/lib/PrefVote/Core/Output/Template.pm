@@ -18,6 +18,8 @@ use autodie;
 use charnames qw(:loose);
 use feature   qw(say);
 use parent    qw(PrefVote);
+no if $] < 5.040, 'warnings', qw(experimental::builtin);  # boolean is experimental starting 5.36, ending 5.40
+use builtin   qw(true false);
 use Carp      qw(croak);
 use HTML::Escape qw(escape_html);
 use Template;
@@ -55,6 +57,7 @@ sub html_table
     my $rows = $opts{rows};
     my $header_row = $opts{header_row} // 0;
     my $rating_bounds = $opts{rating_bounds} // 0;
+    my $skip_markers = $opts{skip_markers} // false;
 
     # result list
     my @out;
@@ -79,8 +82,10 @@ sub html_table
     foreach my $row (@$rows) {
         push @out, "<tr>";
         if ( $rating_bounds and substr($row->[0], 0, 1) eq "_" ) {
-            my $bound_desc = $rating_bound_desc{$row->[0]};
-            push @out, "<td colspan=\"" . ( scalar @{$rows[0]} ) . "\"><i>rating boundary: $bound_desc</i></td>";
+            if ( not $skip_markers ) {
+                my $bound_desc = $rating_bound_desc{$row->[0]};
+                push @out, "<td colspan=\"" . ( scalar @{$rows->[0]} ) . "\"><i>rating boundary: $bound_desc</i></td>";
+            }
         } else {
             foreach my $col_item (@$row) {
                 push @out, "<td>" . htmlify($col_item) . "</td>";
