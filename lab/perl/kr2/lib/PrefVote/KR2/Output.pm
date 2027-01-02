@@ -98,7 +98,7 @@ sub add_result_cols
         # in KR2 Level 1 (all results in one group, no ratings), add only Condorcet Set column
         return ( $result_data->{tier}{$cand}[0] );
     }
-    return ( $result_data->{tier}{$cand}[0], $result_data->{choice_to_level}{$cand}, $result_data->{tier}{$cand}[2] );
+    return ( $result_data->{tier}{$cand}[0], $result_data->{choice_to_level}{$cand}, $result_data->{tier}{$cand}[1] );
 }
 
 1;

@@ -534,36 +534,6 @@ sub _rating_num2level
     return;
 }
 
-# get integer index from rating level name, for KR2 Tier computation
-sub _c2l_int
-{
-    my ( $self, $cand ) = @_;
-
-    # short circuit computation for Level 1: only one level so all ratings are neutral
-    if ( $self->levels() == 1 ) {
-        return $rating_order{neutral};
-    }
-
-    # rating bound markers are fixed at their own rating level
-    if ( _is_marker( $cand )) {
-        if ( not exists $rating_order{ $cand }) {
-            # throw exception for internal data integrity violation if a marker was not listed in %rating_order
-            PrefVote::Core::Exception->throw( description => "_c2l_int($cand): not a valid marker" );
-        }
-        return $rating_order{ $cand };
-    }
-
-    # choice_to_level lookup
-    if ( not $self->c2l_exists( $cand )) {
-        # throw exception for internal data integrity violation if choice_to_level lookup fails
-        PrefVote::Core::Exception->throw( description => "_c2l_int($cand): not found" );
-    }
-    my $level = $self->c2l_get( $cand );
-
-    # find level number via %rating_order
-    return $rating_order{ $level };
-}
-
 # get net support for a candidate based on ratings tally from ballots, for KR2 Tier computation
 sub _net_support
 {
@@ -616,17 +586,9 @@ sub _verify_kr2_tiers
             PrefVote::Core::Exception->throw( description => "compute_kr2_tiers(): $check_cand KR2 tier set missing" );
         }
 
-        # KR2 rating and net support are only available in KR2 Levels 2-5
+        # KR2 net support only available in KR2 Levels 2-5
         if ( $self->levels() > 1 ) {
             if ( not defined ( $self->{tier}{ $check_cand }[1] )) {
-                # throw exception for internal data integrity violation if KR2 rating is missing
-                $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
-                $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
-                $self->debug_print(__PACKAGE__." choice_to_level: " . Dumper( $self->{choice_to_level}));
-                PrefVote::Core::Exception->throw( description =>
-                    "compute_kr2_tiers(): $check_cand KR2 rating missing" );
-            }
-            if ( not defined ( $self->{tier}{ $check_cand }[2] )) {
                 # throw exception for internal data integrity violation if KR2 net support is missing
                 $self->debug_print(__PACKAGE__." tier: " . Dumper( $self->{tier}));
                 $self->debug_print(__PACKAGE__." condorcet_ranking: " . Dumper( $self->{condorcet_ranking}));
@@ -680,7 +642,7 @@ sub compute_kr2_tiers
 
             # create KR2 Tier data for this item, which also marks it as processed
             $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $pending_item => [$set_num]");
-            $self->{tier}{ $pending_item } = [ $set_num ];
+            $self->{tier}{ $pending_item } = [ $set_num, $self->_net_support( $pending_item ) ];
 
             # add any candidates with wins against the pending item to the pending processing list
             foreach my $opponent ( @cand_order ) {
@@ -734,7 +696,7 @@ sub compute_kr2_tiers
                 $self->_count_markers( $marker, \$markers_seen );
 
                 # set marker to its fixed level
-                push @{ $self->{tier}{ $marker }}, $rating_order{ $marker }, 0;
+                # push @{ $self->{tier}{ $marker }}, 0;  # TODO check that tier was properly set for markers
                 $self->c2l_set( $marker, substr( $marker, 1 ));
 
                 # count markers seen
@@ -749,10 +711,7 @@ sub compute_kr2_tiers
         # set members to the computed level
         foreach my $member ( @members ) {
             $self->c2l_set( $member, $member_level );
-            my $kr2_rating = $self->_c2l_int( $member );
-            my $kr2_net_support = $self->_net_support( $member );
-            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $member => append($kr2_rating,$kr2_net_support)");
-            push @{ $self->{tier}{ $member }}, $kr2_rating, $kr2_net_support;
+            $self->debug_print(__PACKAGE__." compute_kr2_tiers(): $member => level $member_level");
         }
     }
 
@@ -848,12 +807,12 @@ sub _cmp_kr2_tier
     # special case for Condorcet set tie group if a rating boundary marker is involved in the comparison
     # markers need to align with the rating boundary in the results, at start or end of a Condorcet Set group
     if ( _is_marker( $cand1 ) or _is_marker( $cand2 )) {
-        my $order_cand1 = $rating_order{ $self->{choice_to_level}{ $cand1 }};
+        my $order_cand1 = $rating_order{ $self->c2l_get( $cand1 )};
         if ( _is_marker( $cand1 )) {
             # offset the marker by 0.1 from its rating index so it will sort ahead/behind items at its rating
             $order_cand1 -= 0.1 * ( $order_cand1 < 0 ? -1 : 1 );
         }
-        my $order_cand2 = $rating_order{ $self->{choice_to_level}{ $cand2 }};
+        my $order_cand2 = $rating_order{ $self->c2l_get( $cand2 )};
         if ( _is_marker( $cand2 )) {
             # offset the marker by 0.1 from its rating index so it will sort ahead/behind items at its rating
             $order_cand2 -= 0.1 * ( $order_cand2 < 0 ? -1 : 1 );
@@ -865,7 +824,7 @@ sub _cmp_kr2_tier
     }
 
     # KR2 Tier index 2: KR2 net support [descending order, reverse cmp cand2 <=> cand1]
-    return (( $self->{tier}{ $cand2 }[2] // 0 ) <=> ( $self->{tier}{ $cand1 }[2] // 0 ));
+    return (( $self->{tier}{ $cand2 }[1] // 0 ) <=> ( $self->{tier}{ $cand1 }[1] // 0 ));
 }
 
 # comparison function for sorting results
@@ -911,7 +870,7 @@ sub kr2_order
         if (( defined $elimination_marker ) and ( $leader eq $elimination_marker )) {
             $seen_elimination_marker = true;
         }
-        if ( $rating_order{ $self->{choice_to_level}{$leader} } <= $rating_order{oppose} ) {
+        if ( $rating_order{ $self->c2l_get( $leader )} <= $rating_order{oppose} ) {
             $seen_elimination_marker = true;
             $after_elimination_marker = true;
         }
@@ -924,7 +883,7 @@ sub kr2_order
             if (( defined $elimination_marker ) and ( $tie_cand eq $elimination_marker )) {
                 $seen_elimination_marker = true;
             }
-            if ( $rating_order{ $self->{choice_to_level}{$tie_cand} } <= $rating_order{oppose} ) {
+            if ( $rating_order{ $self->c2l_get( $tie_cand )} <= $rating_order{oppose} ) {
                 $seen_elimination_marker = true;
                 $after_elimination_marker = true;
             }
