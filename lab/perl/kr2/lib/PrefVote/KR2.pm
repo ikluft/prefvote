@@ -790,7 +790,7 @@ sub _cmp_rating_rules
         return $rating_order{$cand2} <=> $rating_order{$cand1};
     }
 
-    # tie between regular ballot item and oppose marker: oppose marker is greater
+    # tie between regular ballot item and oppose marker: oppose marker is greater to go at the start
     if ( substr($cand1, 0, 7) eq "_oppose" ) {
         return 1;
     }
@@ -798,7 +798,7 @@ sub _cmp_rating_rules
         return -1;
     }
 
-    # tie between a regular ballot item and a neutral marker: a tie is allowed meaning neutral or undecided
+    # tie between a regular ballot item and a neutral marker: the neutral marker is lesser to go at the end
     if ( $cand1 eq "_neutral" ) {
         return 0;
     }
@@ -806,7 +806,7 @@ sub _cmp_rating_rules
         return 0;
     }
 
-    # tie between a regular ballot item and a support marker: the support marker is lesser
+    # tie between a regular ballot item and a support marker: the support marker is lesser to go at the end
     if ( substr($cand1, 0, 8) eq "_support" ) {
         return -1;
     }
@@ -845,25 +845,23 @@ sub _cmp_kr2_tier
         return $self->{tier}{ $cand1 }[0] <=> $self->{tier}{ $cand2 }[0];
     }
 
-    # KR2 Tier index 1: KR2 rating from %rating_order [descending order, reverse cmp cand1 <=> cand1]
-    if ( not exists $self->{tier}{ $cand1 }[1]) {
-        # throw exception for internal data integrity violation if tier data is missing
-        PrefVote::Core::Exception->throw( description => "_cmp_kr2_tier($cand1,$cand2): $cand1 rating missing" );
-    }
-    if ( not exists $self->{tier}{ $cand2 }[1]) {
-        # throw exception for internal data integrity violation if tier data is missing
-        PrefVote::Core::Exception->throw( description => "_cmp_kr2_tier($cand1,$cand2): $cand2 rating missing" );
-    }
-    if ( not defined $self->{tier}{ $cand1 }[1]) {
-        # throw exception for internal data integrity violation if tier data is missing
-        PrefVote::Core::Exception->throw( description => "_cmp_kr2_tier($cand1,$cand2): $cand1 rating undefined" );
-    }
-    if ( not defined $self->{tier}{ $cand2 }[1]) {
-        # throw exception for internal data integrity violation if tier data is missing
-        PrefVote::Core::Exception->throw( description => "_cmp_kr2_tier($cand1,$cand2): $cand2 rating undefined" );
-    }
-    if ( $self->{tier}{ $cand1 }[1] != $self->{tier}{ $cand2 }[1] ) {
-        return $self->{tier}{ $cand2 }[1] <=> $self->{tier}{ $cand1 }[1];
+    # special case for Condorcet set tie group if a rating boundary marker is involved in the comparison
+    # markers need to align with the rating boundary in the results, at start or end of a Condorcet Set group
+    if ( _is_marker( $cand1 ) or _is_marker( $cand2 )) {
+        my $order_cand1 = $rating_order{ $self->{choice_to_level}{ $cand1 }};
+        if ( _is_marker( $cand1 )) {
+            # offset the marker by 0.1 from its rating index so it will sort ahead/behind items at its rating
+            $order_cand1 -= 0.1 * ( $order_cand1 < 0 ? -1 : 1 );
+        }
+        my $order_cand2 = $rating_order{ $self->{choice_to_level}{ $cand2 }};
+        if ( _is_marker( $cand2 )) {
+            # offset the marker by 0.1 from its rating index so it will sort ahead/behind items at its rating
+            $order_cand2 -= 0.1 * ( $order_cand2 < 0 ? -1 : 1 );
+        }
+
+        if ( $order_cand1 != $order_cand2 ) {
+            return $order_cand2 <=> $order_cand1;
+        }
     }
 
     # KR2 Tier index 2: KR2 net support [descending order, reverse cmp cand2 <=> cand1]
