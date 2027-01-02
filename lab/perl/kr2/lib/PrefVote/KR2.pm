@@ -237,6 +237,13 @@ sub init_subclass
     return;
 }
 
+# check if a candidate name is a rating boundary marker
+sub _is_marker
+{
+    my $cand = shift;
+    return substr( $cand, 0, 1 ) eq "_";
+}
+
 # PrefVote::Core::submit_ballot() calls subclass validate_ballot() if provided
 # this throws an exception to reject a ballot, otherwise returns to allow processing to continue
 # KR2 validates ballots for rating bound markers all there in the right order
@@ -250,7 +257,7 @@ sub validate_ballot
     foreach my $item ( @ballot ) {
         # extract tie set for each ballot ranking
         my @rank_set = item2list( $item );
-        my @rank_set_markers = grep { substr( $_, 0, 1 ) eq "_" } @rank_set;
+        my @rank_set_markers = grep { _is_marker( $_ ) } @rank_set;
         if ( scalar @rank_set_markers > 1 ) {
             PrefVote::Core::Exception->throw( description => "KR2 ballot failed validation: "
                 . " rating bound markers cannot be equal rank" );
@@ -430,7 +437,7 @@ sub tally_preferences
                 }
 
                 # tally rating level of each ballot preference divided by rating boundary markers
-                if ( substr( $cand_i, 0, 1 ) eq "_" ) {
+                if ( _is_marker( $cand_i )) {
                     # found a marker, increment count for tally category
                     $marker_count++;
                 } else {
@@ -480,7 +487,7 @@ sub _count_markers
     }
 
     # check for rating bound markers, count when found, otherwise save current rating level for candidate
-    if ( substr( $cand, 0, 1 ) eq '_' ) {
+    if ( _is_marker( $cand )) {
         # rating bound marker detected - verify it's the correct one in sequence
         my $expected = $self->{rating_def}{bounds}[$$markers_seen_ref];
         if ( $cand eq $expected ) {
@@ -538,7 +545,7 @@ sub _c2l_int
     }
 
     # rating bound markers are fixed at their own rating level
-    if ( substr( $cand, 0, 1 ) eq "_" ) {
+    if ( _is_marker( $cand )) {
         if ( not exists $rating_order{ $cand }) {
             # throw exception for internal data integrity violation if a marker was not listed in %rating_order
             PrefVote::Core::Exception->throw( description => "_c2l_int($cand): not a valid marker" );
@@ -568,7 +575,7 @@ sub _net_support
     }
 
     # return undef for rating bound markers
-    if ( substr( $cand, 0, 1 ) eq "_" ) {
+    if ( _is_marker( $cand )) {
         return 0;
     }
 
@@ -711,7 +718,7 @@ sub compute_kr2_tiers
         # scan each condorcet_set as a list, separate members from rating boundary markers
         my ( @members, %markers );
         foreach my $item ( $condorcet_set->members()) {
-            if ( substr( $item, 0, 1 ) eq "_" ) {
+            if ( _is_marker( $item )) {
                 $markers{ $item } = 1;
             } else {
                 push @members, $item;
@@ -772,14 +779,14 @@ sub _cmp_rating_rules
     my ( $self, $cand1, $cand2 ) = @_;
 
     # p1 & p2 are both regular ballot items: equality is a genuine tie (0)
-    if ( substr($cand1, 0, 1) ne "_" and substr($cand2, 0, 1) ne "_" ) {
+    if ( not _is_marker( $cand1 ) and not _is_marker( $cand2 )) {
         return 0;
     }
 
     # p1 & p2 are both rating bound markers: sort by support2 > support/support1 > neutral > oppose/oppose1 > oppose2
     # use %rating_order to obtain arbitrary integer numbers in correct order to sort rating bound markers by name
     # note: reverse order (cand2 <=> cand1) due to use of ordinal values oppose=-1, neutral=0, support=1
-    if ( substr($cand1, 0, 1) eq "_" and substr($cand2, 0, 1) eq "_" ) {
+    if ( _is_marker( $cand1 ) and _is_marker( $cand2 )) {
         return $rating_order{$cand2} <=> $rating_order{$cand1};
     }
 
